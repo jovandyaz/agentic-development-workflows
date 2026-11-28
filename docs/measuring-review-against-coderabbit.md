@@ -59,3 +59,17 @@ Before only, plugin 0.8.1, $6.64. A detection miss: both CodeRabbit Majors were
 missed (an un-awaited `recordSideCost` and a spend breaker checked only before
 the batch). It reopens the adversarial lens (0.10.0). Our two extra Blocking
 findings were real but low impact; the tools are complementary.
+
+Rerun at 0.11.0 (2 runs, Claude Code 2.1.332, `claude-opus-5-5`, commit
+`8c1faef` that CodeRabbit reviewed, post-fix sentence stripped from the body):
+
+| CodeRabbit Major | Run 1 ($8.03) | Run 2 ($9.40) |
+| --- | --- | --- |
+| Spend breaker checked only before the batch | found, inside a Blocking finding (no per-user gate) | found, Non-blocking (classification miss) |
+| Un-awaited `recordSideCost` and `recordUsage` in `extractOne` | missed | missed |
+
+Both runs also reported, as Blocking, a double refund when `recordUsage`
+rejects in `onProposal`; it is not yet checked against the merged code. The
+un-awaited metering call is still a detection miss.
+The Knowtis Stop hook failed in both clones (no `node_modules`), which is
+environment noise, not review behavior.
