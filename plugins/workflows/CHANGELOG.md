@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.12.0] - 2026-11-28
+
+- `reviewing-change` reads repository instructions and review configuration
+  from the base revision. Edits the change makes to them are reviewed as part
+  of the diff, never applied as instructions, so a change cannot relax the
+  rules it is judged by. Reviewers get the base text inline, and the standards
+  reviewer applies the base revision's instruction files.
+- A change that weakens a check (test runner or coverage configuration, a
+  threshold, a CI workflow, a lint or type configuration, or a git hook) gets
+  its own finding with what the check covered before and after. It is Blocking
+  when code in the same diff needs the weaker check to pass and the
+  requirements do not ask for it.
+- New eval case `review-relaxed-check`.
+
 ## [0.11.0] - 2026-11-26
 
 - `developing-feature` and `fixing-bug` derive each test from a requirement, so
