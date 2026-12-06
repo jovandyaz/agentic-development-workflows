@@ -2,12 +2,11 @@
 
 ## [0.13.1] - 2026-12-06
 
-- The default-branch guard no longer treats `node --test`, `node -e`,
-  `python -c`, or `python -m` as reading a program from stdin, so a command
-  that runs one of them no longer counts as hiding a push just because other
-  text in it mentions git and push. The option counts only after Python flags
-  that take no value, or as node's first argument. An interpreter given `-`,
-  `node -p` without a script, or no program at all still counts.
+- The default-branch guard no longer treats a bare `node --test` as reading
+  a program from stdin, so a command that runs it no longer counts as hiding
+  a push just because other text in it mentions git and push. A program
+  attached to its option, such as `python -mcode` or `node --eval=...`, still
+  counts, because that program can read and run stdin.
 
 ## [0.13.0] - 2026-12-06
 

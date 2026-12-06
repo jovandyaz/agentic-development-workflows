@@ -316,7 +316,7 @@ test("treats other shells and interpreters as hiding a push", (t) => {
   expectAllowed(cwd, [`python3 -c "print('done')"`, `node -e "console.log(1)"`]);
 });
 
-test("an interpreter given its program by an option does not read a push from stdin", (t) => {
+test("only a bare node --test skips the interpreter stdin assumption", (t) => {
   const cwd = repository(t);
   const note = `echo "notes: git hook flagged violations.push(x)" >> notes.md`;
   expectAllowed(cwd, [
@@ -325,14 +325,18 @@ test("an interpreter given its program by an option does not read a push from st
     `node --print "1 + 1"; git status && ${note}`,
     `python3 -m pytest -q; git status && ${note}`,
     `python3 -I -m unittest; git log -1 && ${note}`,
-    `python3 -mpytest; git status && ${note}`,
-    `python3 -Impytest; git status && ${note}`,
     `python3 -I -c "print(1)"; git status && ${note}`,
   ]);
   const piped = `echo "import os; os.system('git push origin trunk')" |`;
+  const nodePiped = `echo "require('child_process').execSync('git push origin trunk')" |`;
+  const readStdin = `'eval(require("fs").readFileSync(0, "utf8"))'`;
   expectBlocked(
     cwd,
     [
+      `${piped} python3 -mcode`,
+      `${piped} python3 -Imcode`,
+      `${nodePiped} node --eval=${readStdin}`,
+      `${nodePiped} node --test --eval=${readStdin}`,
       `${piped} python3 -Wonce`,
       `${piped} python3 -Ximporttime`,
       `${piped} python3 -X -c`,
