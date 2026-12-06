@@ -66,6 +66,12 @@ required AI-assistance disclosure without changing Git authorship.
 debugging, review, verification, and delivery. It detects actual installed
 versions, uses Context7 or official documentation, and applies programming
 principles and design patterns only when they solve a concrete project problem.
+It follows accepted architecture decision records and the repository's declared
+layers and boundaries, and proposes a new record, never accepted, only where the
+repository already keeps records and the decision is significant. Reviews judge
+by the base revision's records and architecture checks, verification runs those
+checks, and `capturing-lessons` turns a recurring boundary violation into a
+fitness function rather than a prose rule.
 
 ## Enforced In Claude Code
 

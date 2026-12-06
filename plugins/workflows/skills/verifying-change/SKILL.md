@@ -41,6 +41,9 @@ running commands.
 | Imports, modules, or dependencies | The repository's architecture checks, such as an Nx lint target with module boundaries, dependency-cruiser, import-linter, Tach, or architecture tests |
 
 A failing architecture check fails verification, even when every test passes.
+A violation that already fails at the base revision is reported as pre-existing
+and does not fail an unrelated change; never add a violation to a baseline,
+allowlist, or exception to pass.
 
 Use the repository's documented commands and package manager. Do not treat lint,
 typecheck, targeted tests, or a previous run as proof of another claim.

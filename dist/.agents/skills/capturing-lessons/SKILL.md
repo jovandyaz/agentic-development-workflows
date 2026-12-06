@@ -60,7 +60,8 @@ Memory is never the enforcement mechanism.
   lesson up the ladder. Never add a duplicate rule or emphasis such as
   `IMPORTANT`.
 - Never restate in an instruction file a rule a check enforces; point to the
-  check instead.
+  check instead. One line that names a boundary and the check enforcing it is
+  a pointer, not a restatement.
 - Write a rule as one imperative line with its reason. Leave out
   time-sensitive facts.
 - State how the effect will be observed: an eval case or a recurrence check.

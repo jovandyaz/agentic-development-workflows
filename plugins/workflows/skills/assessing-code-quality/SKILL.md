@@ -34,7 +34,9 @@ call sites before judging a diff. Remain read-only.
    obsession, repeated conditionals, shotgun surgery, divergent change,
    speculative generality, message chains, and middle men.
 4. Relate each material smell to SRP, OCP, LSP, ISP, DIP, DRY, YAGNI, or KISS.
-5. Suppress findings that are only taste, are pre-existing, are tooling-only, or
+5. An import against the declared architecture is never tooling-only, even
+   when a check also enforces it.
+6. Suppress findings that are only taste, are pre-existing, are tooling-only, or
    conflict with an intentional repository convention.
 
 ## Severity

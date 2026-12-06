@@ -36,7 +36,8 @@ would contradict one, stop, name the record and the conflict, and either change
 the plan to comply or draft a superseding record for the user to approve. Never
 edit or delete an accepted record to fit the change. Records marked Proposed,
 Rejected, Deprecated, or Superseded do not bind; follow the record that
-supersedes them.
+supersedes them. A record with no status is not accepted unless the
+repository's instructions say otherwise.
 
 Propose a new record only when both hold:
 
@@ -49,17 +50,19 @@ Propose a new record only when both hold:
 
 Never propose a record for routine library usage, a routine library choice,
 naming, a refactor inside one module, or a bug fix that restores documented
-behavior. Follow the repository's
-record template, numbering, and file names; without a template, write Context,
-Decision, Alternatives, and Consequences from the Decision Output fields. Write
-`Status: Proposed` and never mark a record Accepted: a person accepts it in
-review. A superseding record links the record it replaces; change the old
+behavior. Follow the repository's record template, or the format of its
+existing records, and its numbering and file names; otherwise write Context,
+Decision, Alternatives (the options weighed and why each lost), and
+Consequences from the Decision Output fields. Write `Status: Proposed` and
+never mark a record Accepted on your own: a person accepts it in review or
+tells you to. A superseding record links the record it replaces; change the old
 record's status only after the user accepts the new one.
 
 Never create a records directory in a repository that keeps none; put the
 decision in the plan or pull request instead. In a run with nobody to answer,
-the record stays Proposed, travels with the change, and is listed as an open
-decision, and the run never implements against an accepted record.
+the record stays Proposed, travels with the change, including in a pull request
+the user authorized, and is listed as an open decision, and the run never
+implements against an accepted record.
 
 ## Architecture Baseline
 
@@ -76,9 +79,9 @@ layers the architecture declares independent of them. Follow the nearest
 existing example only when no record, rule, or check marks it as debt.
 
 Without a declared architecture, follow the existing structure. Do not
-introduce layers, domain modules, or patterns the repository does not use;
-propose one through an architecture record when the repository keeps them, or
-in the plan otherwise.
+introduce layers, domain modules, or architectural patterns the repository does
+not use. When one would solve a named problem, propose it through an
+architecture record when the repository keeps them, or in the plan otherwise.
 
 ## Official Documentation First
 

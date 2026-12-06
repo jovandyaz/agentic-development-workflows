@@ -2,13 +2,13 @@
   "source": "jovandyaz/agentic-development-workflows",
   "skills": {
     "applying-engineering-standards": {
-      "integrity": "sha256-799fbcd927439c152095b6c2805320e0f15b44928cbaf5357998aad894ae85dd"
+      "integrity": "sha256-0824f8060c3fda3c052d49972f53cf44e1321199ff73a8fbfc78a1c766b94d02"
     },
     "assessing-code-quality": {
-      "integrity": "sha256-220582d841988ff789af4ce67b07d9ad381b36ef60348adc0b8b489560ed5369"
+      "integrity": "sha256-625bfad20d7c6e38decacf1e4e06c73458522c58ade872686a271a53b21b30bc"
     },
     "capturing-lessons": {
-      "integrity": "sha256-31ef415042c06db580f8f0302e684d46da9a1d280025d534e42afc386a993002"
+      "integrity": "sha256-09fe3fc855702729e54ca8c5d3c7259e12137f99aa65934d146fe0c21fa343e1"
     },
     "committing-change": {
       "integrity": "sha256-f499409450354eaa464ba770ae6476eed99ad11bc70ea3fe0c8665ef0b110329"
@@ -20,13 +20,13 @@
       "integrity": "sha256-06febbb317d5353e45d6a4f8dcbfaa5ef3986ee40ddebb3e8bc9078abaf099ce"
     },
     "reviewing-change": {
-      "integrity": "sha256-336da16a0b03b3be2e642d58d1bcd981ddcf8a809d20734134cbb4e8e1b726d8"
+      "integrity": "sha256-edb920aa7bf4fc1e89e6156b45329faa265773596e9887d33e4890ade2d4ba9a"
     },
     "shipping-change": {
       "integrity": "sha256-9009548384275d5e47cf68f2d884dd4177a7fe342d135d0d00b5f536506fb856"
     },
     "verifying-change": {
-      "integrity": "sha256-b73006d2a903a20bd72aae8477bc7db376a81f02ed1cfaf2ad02c1f5c126aa2c"
+      "integrity": "sha256-c30cf4de371c48131ed30fa5f1f17919a809066a9bba0c240e9e32ac9372c122"
     }
   }
 }

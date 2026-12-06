@@ -29,6 +29,12 @@
   `capturing-lessons` turns a recurring boundary lesson into a fitness function
   in the existing check, with a failure message that names the fix, and never
   restates in an instruction file a rule a check enforces.
+- Edge cases: a record with no status is not accepted unless the repository
+  says so; an agent marks a record Accepted only when a person tells it to;
+  records follow the format of existing ones; an architecture violation that
+  already fails at the base revision is pre-existing and is never added to a
+  baseline or exception; and a single line naming a boundary and its check is a
+  pointer, not a duplicated rule.
 - New eval cases `standards-adr-conflict`, `standards-adr-propose`,
   `standards-adr-routine`, `standards-adr-none`,
   `standards-architecture-baseline`, `review-adr-self-ratify`,

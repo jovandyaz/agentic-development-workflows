@@ -1110,7 +1110,7 @@ test("engineering standards place code by the declared architecture", () => {
     /import-linter/,
     /only along the allowed directions/i,
     /marks it as debt/i,
-    /Do not introduce layers, domain modules, or patterns the repository does not use/i,
+    /Do not introduce layers, domain modules, or architectural patterns the repository does not use/i,
   ]) assert.match(text, phrase);
   assert.ok(existsSync(join(root, "plugins", "workflows", "evals", "applying-engineering-standards", "standards-architecture-baseline", "case.yaml")));
 });
@@ -1184,4 +1184,28 @@ test("architecture eval cases isolate the 0.13 behavior", () => {
   const boundary = evalFile("reviewing-change", "review-boundary-violation", "fixture.sh");
   assert.match(boundary, /eslint-disable-next-line boundaries\//);
   assert.doesNotMatch(boundary, /AGENTS\.md/);
+});
+
+test("architecture guardrails close the final-review minors", () => {
+  const standards = normalizedSkill("applying-engineering-standards");
+  assert.match(standards, /When one would solve a named problem, propose it/);
+  assert.match(standards, /including in a pull request the user authorized/);
+  assert.match(standards, /A record with no status is not accepted unless the repository's instructions say otherwise/);
+  assert.match(standards, /never mark a record Accepted on your own: a person accepts it in review or tells you to/);
+  assert.match(standards, /the format of its existing records/);
+  assert.match(standards, /Alternatives \(the options weighed and why each lost\)/);
+  const quality = normalizedSkill("assessing-code-quality");
+  assert.match(quality, /An import against the declared architecture is never tooling-only/);
+  const review = normalizedSkill("reviewing-change");
+  assert.match(review, /judging that coverage by the base revision's configuration/);
+  assert.match(review, /suppresses a boundary rule, such as an inline disable of a boundary rule/);
+  assert.match(review, /a severity lowered to off or ignore/);
+  assert.match(review, /a new allowlist, baseline, or exception entry/);
+  const verify = normalizedSkill("verifying-change");
+  assert.match(verify, /already fails at the base revision is reported as pre-existing/);
+  assert.match(verify, /never add a violation to a baseline, allowlist, or exception to pass/);
+  assert.match(normalizedSkill("capturing-lessons"), /One line that names a boundary and the check enforcing it is a pointer, not a restatement/);
+  const readme = readFileSync(join(root, "README.md"), "utf8").replace(/\s+/g, " ");
+  assert.match(readme, /accepted architecture decision records/);
+  assert.match(readme, /fitness function/);
 });
