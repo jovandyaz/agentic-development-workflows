@@ -28,6 +28,23 @@ const PREFIXES = new Set([
 ]);
 const SHELLS = new Set(["sh", "bash", "zsh", "dash", "ash", "ksh", "mksh", "fish"]);
 const INTERPRETERS = /^(python[\d.]*|node|perl|ruby)$/;
+// An interpreter given its program by an option reads none from stdin: python -c and -m, and node -e and
+// --test (https://docs.python.org/3/using/cmdline.html, https://nodejs.org/api/cli.html). node -p reads
+// stdin when it has no script, so it is left to the operand check. The option counts only where no option
+// value can stand before it: after Python's flags that take no value, or as node's first argument, since
+// an earlier option such as python -X or node --title takes the next word. A `-` argument always reads stdin.
+const PYTHON_FLAGS = "bBdEhiIOPqRsSuvVx";
+const PYTHON_FLAG_GROUP = new RegExp(`^-[${PYTHON_FLAGS}]+$`);
+const PYTHON_PROGRAM = new RegExp(`^-[${PYTHON_FLAGS}]*[cm]`);
+const NODE_PROGRAM = /^(-e|--(eval|test)(=|$))/;
+
+function programFromOption(program, args) {
+  if (args.includes("-")) return false;
+  if (program === "node") return NODE_PROGRAM.test(args[0] ?? "");
+  if (!program.startsWith("python")) return false;
+  const index = args.findIndex((arg) => !PYTHON_FLAG_GROUP.test(arg));
+  return index !== -1 && PYTHON_PROGRAM.test(args[index]);
+}
 const PRINTERS = new Set(["echo", "printf"]);
 const DIRECTORY_COMMANDS = new Set(["cd", "pushd", "popd"]);
 const GIT_OPTIONS_WITH_VALUE = new Set([
@@ -218,7 +235,9 @@ export function pushCommands(command, cwd, run = gitRunner(Date.now() + BUDGET_M
       return readsStdin(args.includes("-s") ? [] : operands);
     }
     if (INTERPRETERS.test(program)) {
-      return args.some((arg) => /\bgit\b/.test(arg) && /\bpush\b/.test(arg)) || readsStdin(args.filter((arg) => !arg.startsWith("-")));
+      if (args.some((arg) => /\bgit\b/.test(arg) && /\bpush\b/.test(arg))) return true;
+      if (programFromOption(program, args)) return false;
+      return readsStdin(args.filter((arg) => !arg.startsWith("-")));
     }
     return mentionsGitPush(args) || (dynamic(name) && args.includes("push"));
   };

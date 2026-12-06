@@ -4,7 +4,7 @@ description: Use when the user has explicitly authorized creating a git commit f
 license: MIT
 metadata:
   author: jovandyaz
-  version: "0.13.0"
+  version: "0.13.1"
 ---
 
 # Committing A Change

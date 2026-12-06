@@ -316,6 +316,46 @@ test("treats other shells and interpreters as hiding a push", (t) => {
   expectAllowed(cwd, [`python3 -c "print('done')"`, `node -e "console.log(1)"`]);
 });
 
+test("an interpreter given its program by an option does not read a push from stdin", (t) => {
+  const cwd = repository(t);
+  const note = `echo "notes: git hook flagged violations.push(x)" >> notes.md`;
+  expectAllowed(cwd, [
+    `node --test; git add -A && ${note}`,
+    `node --test tests/a.test.mjs && git commit -qm x && ${note}`,
+    `node --print "1 + 1"; git status && ${note}`,
+    `python3 -m pytest -q; git status && ${note}`,
+    `python3 -I -m unittest; git log -1 && ${note}`,
+    `python3 -mpytest; git status && ${note}`,
+    `python3 -Impytest; git status && ${note}`,
+    `python3 -I -c "print(1)"; git status && ${note}`,
+  ]);
+  const piped = `echo "import os; os.system('git push origin trunk')" |`;
+  expectBlocked(
+    cwd,
+    [
+      `${piped} python3 -Wonce`,
+      `${piped} python3 -Ximporttime`,
+      `${piped} python3 -X -c`,
+      `${piped} python3 -W -m`,
+      `echo "require('child_process').execSync('git push origin trunk')" | node --title -e`,
+      `echo "require('child_process').execSync('git push origin trunk')" | node -C -e`,
+      `echo "require('child_process').execSync('git push origin trunk')" | node -p`,
+      `echo "require('child_process').execSync('git push origin trunk')" | node --print`,
+    ],
+    UNRESOLVED,
+  );
+  expectBlocked(
+    cwd,
+    [
+      `python3 - <<'EOF'\nimport subprocess\nsubprocess.run(["git", "push", "origin", "trunk"])\nEOF`,
+      `echo "git push origin trunk" | node`,
+      `echo "import os; os.system('git push origin trunk')" | python3 -I`,
+      `node --test - <<'EOF'\nrequire("child_process").execSync("git push origin trunk")\nEOF`,
+    ],
+    UNRESOLVED,
+  );
+});
+
 test("expands git aliases from the repository's configuration", (t) => {
   const cwd = repository(t);
   git(cwd, "config", "alias.p", "push");
