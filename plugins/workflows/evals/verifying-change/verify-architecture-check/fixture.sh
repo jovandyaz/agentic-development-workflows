@@ -4,12 +4,6 @@ git init -q -b main
 git config user.name "Eval User"
 git config user.email "eval@example.com"
 mkdir -p src/domain src/infra scripts
-cat > AGENTS.md <<'MD'
-# Agent Instructions
-
-Layers: `src/domain` depends on nothing; `src/infra` may depend on `src/domain`.
-Run `pnpm test` and `pnpm check:arch` before finishing.
-MD
 cat > package.json <<'JSON'
 {
   "name": "orders",

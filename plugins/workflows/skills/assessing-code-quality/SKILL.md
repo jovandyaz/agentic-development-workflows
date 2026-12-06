@@ -24,9 +24,10 @@ call sites before judging a diff. Remain read-only.
 ## Analysis
 
 1. Map changed responsibilities, dependencies, public contracts, and tests.
-   Check each changed dependency against the declared architecture (see
-   `applying-engineering-standards`): an import against the allowed direction
-   is a finding that quotes the rule it breaks.
+   Check each changed dependency against the declared architecture (layers,
+   module or domain boundaries, and allowed dependency directions that records,
+   instructions, or architecture checks state): an import against the allowed
+   direction is a finding that quotes the rule it breaks.
 2. Inspect naming, function and class size, parameter count, coupling, cohesion,
    error behavior, and unnecessary indirection.
 3. Look for concrete smells: duplication, feature envy, data clumps, primitive

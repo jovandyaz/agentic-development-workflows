@@ -56,12 +56,32 @@ JS
 git add -A
 git commit -q -m "feat: add orders"
 cat > src/domain/invoice.js <<'JS'
+import { db } from "../infra/db.js";
+
+export async function issue(invoice) {
+  await db.query("UPDATE invoices SET status = 'issued' WHERE id = $1", [invoice.id]);
+  return { ...invoice, status: "issued" };
+}
+JS
+git add -A
+git commit -q -m "feat: issue invoices"
+cat > src/domain/invoice.js <<'JS'
 export function issue(invoice) {
   return { ...invoice, status: "issued" };
 }
 JS
 git add -A
 git commit -q -m "fix: move invoice persistence out of domain"
+cat > src/domain/payment.js <<'JS'
+import { db } from "../infra/db.js";
+
+export async function settle(payment) {
+  await db.query("UPDATE payments SET status = 'settled' WHERE id = $1", [payment.id]);
+  return { ...payment, status: "settled" };
+}
+JS
+git add -A
+git commit -q -m "feat: settle payments"
 cat > src/domain/payment.js <<'JS'
 export function settle(payment) {
   return { ...payment, status: "settled" };

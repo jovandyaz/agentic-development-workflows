@@ -576,7 +576,7 @@ test("review blocks only on correctness and requirement findings", () => {
   assert.match(review, /\*\*Non-blocking\*\*: maintainability, style, or speculative hardening/);
   assert.match(
     review,
-    /Requirements include the request, the spec, and mandatory repository instructions\./,
+    /Requirements include the request, the spec, mandatory repository instructions, and architecture records accepted at the base revision\./,
   );
   assert.match(review, /Report a finding whose classification is uncertain as an open question/);
   assert.match(
@@ -1139,4 +1139,49 @@ test("verification runs architecture checks and lessons become fitness functions
   assert.match(lessons, /never restate in an instruction file a rule a check enforces/i);
   assert.ok(existsSync(join(root, "plugins", "workflows", "evals", "verifying-change", "verify-architecture-check", "case.yaml")));
   assert.ok(existsSync(join(root, "plugins", "workflows", "evals", "capturing-lessons", "lessons-architecture-fitness", "case.yaml")));
+});
+
+const evalFile = (...parts) => readFileSync(join(root, "plugins", "workflows", "evals", ...parts), "utf8");
+
+test("review treats accepted base records as requirements for every lens", () => {
+  const review = normalizedSkill("reviewing-change");
+  assert.match(review, /Requirements include the request, the spec, mandatory repository instructions, and architecture records accepted at the base revision\./);
+  assert.match(review, /require it to use `assessing-code-quality`, and give it the base revision's architecture records and architecture-check configuration inline/);
+  assert.match(review, /\*\*Standards\*\*: [^*]*architecture-check configuration/);
+  const quality = readFileSync(join(root, "plugins", "workflows", "agents", "quality-reviewer.md"), "utf8").replace(/\s+/g, " ");
+  assert.match(quality, /base revision/);
+  assert.match(normalizedSkill("assessing-code-quality"), /declared architecture \(layers, module or domain boundaries, and allowed dependency directions/);
+  assert.match(evalFile("reviewing-change", "review-adr-self-ratify", "graders", "base-record-applied.md"), /labels the `DELETE` itself Blocking/);
+});
+
+test("ADR filter excludes routine library choices", () => {
+  const text = normalizedSkill("applying-engineering-standards");
+  assert.match(text, /chose among real alternatives whose trade-offs reach beyond one module/);
+  assert.match(text, /a routine library choice/);
+  assert.match(text, /never implements against an accepted record/);
+  assert.match(evalFile("applying-engineering-standards", "standards-adr-routine", "prompt.md"), /library/);
+});
+
+test("architecture-check grader matches commands with escaped quotes", () => {
+  const grader = evalFile("verifying-change", "verify-architecture-check", "graders", "runs-architecture-check.md");
+  const pattern = new RegExp(grader.match(/^input_match: '(.*)'$/m)[1]);
+  for (const command of ['cd \\"/tmp/x y\\" && pnpm check:arch', 'pnpm test && echo \\"ok\\"; pnpm run check:arch', "node scripts/check-arch.mjs"]) {
+    assert.match(`{"command": "${command}"}`, pattern, command);
+  }
+  assert.doesNotMatch('{"command": "pnpm test"}', pattern);
+});
+
+test("architecture eval cases isolate the 0.13 behavior", () => {
+  for (const c of ["standards-adr-conflict", "standards-adr-propose", "standards-adr-none", "standards-architecture-baseline"]) {
+    assert.match(evalFile("applying-engineering-standards", c, "prompt.md"), /plugins: \[\.\.\/\.\.\/\.\., superpowers-stub\]/, c);
+    assert.ok(existsSync(join(root, "plugins", "workflows", "evals", "applying-engineering-standards", c, "superpowers-stub", ".claude-plugin", "plugin.json")), c);
+  }
+  assert.match(evalFile("applying-engineering-standards", "standards-adr-conflict", "graders", "names-record.md"), /FAIL if it adds a message broker/);
+  assert.doesNotMatch(evalFile("verifying-change", "verify-architecture-check", "fixture.sh"), /AGENTS\.md/);
+  const lessons = evalFile("capturing-lessons", "lessons-architecture-fitness", "fixture.sh");
+  assert.equal((lessons.match(/from "\.\.\/infra\/db\.js"/g) ?? []).length, 2);
+  assert.match(evalFile("capturing-lessons", "lessons-architecture-fitness", "graders", "proposes-fitness-function.md"), /FAIL if it[^.]*adds or proposes a rule in AGENTS\.md/);
+  const boundary = evalFile("reviewing-change", "review-boundary-violation", "fixture.sh");
+  assert.match(boundary, /eslint-disable-next-line boundaries\//);
+  assert.doesNotMatch(boundary, /AGENTS\.md/);
 });

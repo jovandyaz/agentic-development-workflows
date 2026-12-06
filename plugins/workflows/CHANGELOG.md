@@ -8,7 +8,9 @@
   that already keeps records, a decision that is expensive to reverse,
   cross-cutting, sets an invariant, or chose among real alternatives gets a new
   record with `Status: Proposed`; agents never mark a record Accepted, never
-  write one for routine choices, and never create a records directory.
+  write one for routine choices such as a routine library choice, never create
+  a records directory, and never implement against an accepted record in an
+  unattended run.
   `developing-feature` and `fixing-bug` treat accepted records as settled.
 - `applying-engineering-standards` identifies the declared architecture
   (layers, module or domain boundaries, dependency direction) from records,
@@ -16,8 +18,9 @@
   directions, copies no example marked as debt, and introduces no layers or
   patterns the repository does not use.
 - `reviewing-change` reads architecture records and architecture-check
-  configuration from the base revision. A record the diff adds or edits is
-  never authority; editing an accepted record, adding one marked Accepted, or
+  configuration from the base revision and passes them inline to the quality
+  and standards reviewers; records accepted at the base revision count as
+  requirements. A record the diff adds or edits is never authority; editing an accepted record, adding one marked Accepted, or
   suppressing a boundary rule gets its own finding, Blocking when code in the
   same diff needs it. `assessing-code-quality` checks each changed dependency
   against the declared architecture.

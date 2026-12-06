@@ -45,10 +45,11 @@ Propose a new record only when both hold:
 - The decision is expensive to reverse (data model or schema, persistence,
   public API, cross-service contract, money or authorization path), is
   cross-cutting across modules, establishes an invariant, or chose among real
-  alternatives with trade-offs.
+  alternatives whose trade-offs reach beyond one module.
 
-Never propose a record for routine library usage, naming, a refactor inside one
-module, or a bug fix that restores documented behavior. Follow the repository's
+Never propose a record for routine library usage, a routine library choice,
+naming, a refactor inside one module, or a bug fix that restores documented
+behavior. Follow the repository's
 record template, numbering, and file names; without a template, write Context,
 Decision, Alternatives, and Consequences from the Decision Output fields. Write
 `Status: Proposed` and never mark a record Accepted: a person accepts it in
@@ -57,8 +58,8 @@ record's status only after the user accepts the new one.
 
 Never create a records directory in a repository that keeps none; put the
 decision in the plan or pull request instead. In a run with nobody to answer,
-the proposed record stays in the local change and is listed as an open
-decision.
+the record stays Proposed, travels with the change, and is listed as an open
+decision, and the run never implements against an accepted record.
 
 ## Architecture Baseline
 

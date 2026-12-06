@@ -112,7 +112,9 @@ independent.
 
 **No other review lens starts until assessing-code-quality returns.** Dispatch
 `workflows:quality-reviewer`, or a fresh read-only subagent, with the exact
-scope and require it to use `assessing-code-quality`. Collect its
+scope, require it to use `assessing-code-quality`, and give it the base
+revision's architecture records and architecture-check configuration inline.
+Collect its
 maintainability findings and grade before starting the next stage.
 
 ### 2. Superpowers review
@@ -153,7 +155,7 @@ target.
   change that behavior or the test asserted the defect being fixed.
 - **Standards**: give it the repository instructions and documented standards
   it must read, from the base revision (contribution guides, architecture
-  records, agent instructions, rule files). It reports each breach with the
+  records, architecture-check configuration, agent instructions, rule files). It reports each breach with the
   file and rule it violates. It skips a documented rule only after confirming
   the tool's configuration covers the changed path, citing the config
   `file:line`; otherwise it reviews the rule and reports the coverage gap. A
@@ -233,7 +235,7 @@ Classify every confirmed finding by impact, never by lens or severity label:
   code in the same diff needs to pass, unless the requirements call for it.
   An edited or self-accepted architecture record or a boundary suppression is
   Blocking on the same terms.
-  Requirements include the request, the spec, and mandatory repository instructions.
+  Requirements include the request, the spec, mandatory repository instructions, and architecture records accepted at the base revision.
   An input that an externally callable entry point (an HTTP or RPC API, socket,
   queue, or webhook) accepts under its schema is reachable: that current clients
   do not send it never downgrades, parks, or dismisses a finding about it. This
