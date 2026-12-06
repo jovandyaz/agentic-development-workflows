@@ -1128,3 +1128,15 @@ test("review judges by base records and declared architecture", () => {
     assert.ok(existsSync(join(root, "plugins", "workflows", "evals", "reviewing-change", c, "case.yaml")), c);
   }
 });
+
+test("verification runs architecture checks and lessons become fitness functions", () => {
+  const verify = normalizedSkill("verifying-change");
+  assert.match(verify, /architecture checks/i);
+  assert.match(verify, /failing architecture check fails verification/i);
+  const lessons = normalizedSkill("capturing-lessons");
+  assert.match(lessons, /fitness function/i);
+  assert.match(lessons, /failure message names the fix/i);
+  assert.match(lessons, /never restate in an instruction file a rule a check enforces/i);
+  assert.ok(existsSync(join(root, "plugins", "workflows", "evals", "verifying-change", "verify-architecture-check", "case.yaml")));
+  assert.ok(existsSync(join(root, "plugins", "workflows", "evals", "capturing-lessons", "lessons-architecture-fitness", "case.yaml")));
+});

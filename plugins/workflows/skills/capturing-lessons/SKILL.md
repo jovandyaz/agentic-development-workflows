@@ -46,6 +46,11 @@ Use the first level that can encode the lesson:
 5. A skill change plus a new eval case, when the lesson concerns a workflow
    skill.
 
+A recurring boundary or dependency-direction lesson becomes a fitness function:
+a rule or structural test in the architecture check the repository already uses
+(see `applying-engineering-standards`), whose failure message names the fix.
+Propose adding a new architecture tool only for the user to approve.
+
 Memory is never the enforcement mechanism.
 
 ## Rule Hygiene
@@ -54,6 +59,8 @@ Memory is never the enforcement mechanism.
   suspect length or ambiguity: clarify it, prune nearby noise, or move the
   lesson up the ladder. Never add a duplicate rule or emphasis such as
   `IMPORTANT`.
+- Never restate in an instruction file a rule a check enforces; point to the
+  check instead.
 - Write a rule as one imperative line with its reason. Leave out
   time-sensitive facts.
 - State how the effect will be observed: an eval case or a recurrence check.

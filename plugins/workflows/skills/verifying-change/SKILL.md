@@ -38,6 +38,9 @@ running commands.
 | Library/CLI | Direct invocation covering the changed behavior and error path |
 | AI/agent behavior | Deterministic safety checks plus behavioral and adversarial evals with recorded model, harness, dataset, and thresholds |
 | All code | Focused tests, broader affected tests, typecheck/lint where relevant, and a real build when buildability is claimed |
+| Imports, modules, or dependencies | The repository's architecture checks, such as an Nx lint target with module boundaries, dependency-cruiser, import-linter, Tach, or architecture tests |
+
+A failing architecture check fails verification, even when every test passes.
 
 Use the repository's documented commands and package manager. Do not treat lint,
 typecheck, targeted tests, or a previous run as proof of another claim.

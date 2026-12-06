@@ -8,7 +8,7 @@
       "integrity": "sha256-10c69ef071a8155daea05b89866929d235aff4d8a1f3ea74127215baae6d431a"
     },
     "capturing-lessons": {
-      "integrity": "sha256-e6b07b3dcfcc4b133a4a43b3f72ceda338db63686a055745d126d8626e2995c6"
+      "integrity": "sha256-38387e9a4fae83feafe89d9e06a4b51e633b21b38a44d262f6a317cfeaa4045f"
     },
     "committing-change": {
       "integrity": "sha256-bdc446eb70c9c1662accbea38f858353d3061d1c001fd0a55f682b3cb909c128"
@@ -26,7 +26,7 @@
       "integrity": "sha256-b0e168865ba78f7ff8d30d4dad9afa2658845f188c16df5db38317cc53a059c4"
     },
     "verifying-change": {
-      "integrity": "sha256-26a7a5b300a0f0af9c110d2dc9a29520b0b40b6e34663809ecb3d7e09fcf3351"
+      "integrity": "sha256-d1f578ae6bd4301dc3252ebaa502ec4eaa90b1d6c94d6475bef588accf9d97d8"
     }
   }
 }
