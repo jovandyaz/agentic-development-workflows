@@ -21,8 +21,9 @@ Before proposing implementation:
    nearby code, tests, and CI/deployment configuration.
 2. Identify actual dependency and runtime versions from manifests, lockfiles,
    generated schemas, and tool output. Do not assume the latest release.
-3. Identify established boundaries, naming, error handling, test style,
-   security constraints, compatibility policy, and deployment model.
+3. Identify established boundaries (see Architecture Baseline), naming, error
+   handling, test style, security constraints, compatibility policy, and
+   deployment model.
 
 Repository conventions win over generic preferences unless they conflict with
 correctness, security, explicit requirements, or current platform contracts.
@@ -58,6 +59,25 @@ Never create a records directory in a repository that keeps none; put the
 decision in the plan or pull request instead. In a run with nobody to answer,
 the proposed record stays in the local change and is listed as an open
 decision.
+
+## Architecture Baseline
+
+Before writing code, identify the declared architecture: layers, module or
+domain boundaries, and dependency direction. Read it from architecture records,
+repository instructions, and the tooling that enforces it, such as Nx project
+tags with `depConstraints`, a dependency-cruiser configuration,
+eslint-plugin-boundaries or Sheriff, import-linter, `tach.toml`, architecture
+tests in the style of ArchUnit, or a Spec Kit constitution.
+
+Place new code in the layer or module that owns it and import only along the
+allowed directions. Keep framework, vendor, and infrastructure details out of
+layers the architecture declares independent of them. Follow the nearest
+existing example only when no record, rule, or check marks it as debt.
+
+Without a declared architecture, follow the existing structure. Do not
+introduce layers, domain modules, or patterns the repository does not use;
+propose one through an architecture record when the repository keeps them, or
+in the plan otherwise.
 
 ## Official Documentation First
 

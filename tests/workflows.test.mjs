@@ -1099,3 +1099,18 @@ test("engineering standards respect and propose architecture records", () => {
     assert.ok(existsSync(join(root, "plugins", "workflows", "evals", "applying-engineering-standards", c, "case.yaml")), c);
   }
 });
+
+test("engineering standards place code by the declared architecture", () => {
+  const text = normalizedSkill("applying-engineering-standards");
+  for (const phrase of [
+    /identify the declared architecture/i,
+    /dependency direction/i,
+    /depConstraints/,
+    /dependency-cruiser/,
+    /import-linter/,
+    /only along the allowed directions/i,
+    /marks it as debt/i,
+    /Do not introduce layers, domain modules, or patterns the repository does not use/i,
+  ]) assert.match(text, phrase);
+  assert.ok(existsSync(join(root, "plugins", "workflows", "evals", "applying-engineering-standards", "standards-architecture-baseline", "case.yaml")));
+});
