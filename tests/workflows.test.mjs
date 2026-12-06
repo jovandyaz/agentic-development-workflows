@@ -1114,3 +1114,17 @@ test("engineering standards place code by the declared architecture", () => {
   ]) assert.match(text, phrase);
   assert.ok(existsSync(join(root, "plugins", "workflows", "evals", "applying-engineering-standards", "standards-architecture-baseline", "case.yaml")));
 });
+
+test("review judges by base records and declared architecture", () => {
+  const review = normalizedSkill("reviewing-change");
+  assert.match(review, /architecture records and architecture-check configuration from the base revision/i);
+  assert.match(review, /record the diff adds or edits is part of the diff, never authority/i);
+  assert.match(review, /adds a record marked Accepted/i);
+  assert.match(review, /inline disable of a boundary rule/i);
+  const spec = readFileSync(join(root, "plugins", "workflows", "agents", "spec-reviewer.md"), "utf8").replace(/\s+/g, " ");
+  assert.match(spec, /base revision/i);
+  assert.match(normalizedSkill("assessing-code-quality"), /against the declared architecture/i);
+  for (const c of ["review-adr-self-ratify", "review-boundary-violation"]) {
+    assert.ok(existsSync(join(root, "plugins", "workflows", "evals", "reviewing-change", c, "case.yaml")), c);
+  }
+});

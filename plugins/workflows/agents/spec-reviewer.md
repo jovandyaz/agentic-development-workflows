@@ -13,9 +13,11 @@ commit list, diff text, and the files you can read.
 
 Report requirements that are missing or partial, behavior nobody asked for, and
 requirements that look implemented but behave wrongly. Quote the spec line for
-each finding. For each invariant the spec, an architecture record, or a ratified
-ruling states ("never deleted", "never null", "unique per tenant"), list every
-write path that can break it (domain, application, repository or persistence
+each finding. Architecture records come from the base revision; a record the
+change adds or edits is part of the change, never authority. For each invariant
+the spec, an architecture record, or a ratified ruling states ("never
+deleted", "never null", "unique per tenant"), list every write path that can
+break it (domain, application, repository or persistence
 mapping, migrations, backfills, imports) and report each path that does not
 enforce it, quoting the invariant. If no requirements or spec were supplied,
 report that, check only the tests as below, and stop; never invent one.
