@@ -1,5 +1,37 @@
 # Changelog
 
+## [0.13.0] - 2026-12-06
+
+- `applying-engineering-standards` treats an accepted architecture decision
+  record as a settled decision: a plan that contradicts one stops and names it,
+  and only a superseding record the user approves changes it. In a repository
+  that already keeps records, a decision that is expensive to reverse,
+  cross-cutting, sets an invariant, or chose among real alternatives gets a new
+  record with `Status: Proposed`; agents never mark a record Accepted, never
+  write one for routine choices, and never create a records directory.
+  `developing-feature` and `fixing-bug` treat accepted records as settled.
+- `applying-engineering-standards` identifies the declared architecture
+  (layers, module or domain boundaries, dependency direction) from records,
+  instructions, and the tools that enforce it, places code along the allowed
+  directions, copies no example marked as debt, and introduces no layers or
+  patterns the repository does not use.
+- `reviewing-change` reads architecture records and architecture-check
+  configuration from the base revision. A record the diff adds or edits is
+  never authority; editing an accepted record, adding one marked Accepted, or
+  suppressing a boundary rule gets its own finding, Blocking when code in the
+  same diff needs it. `assessing-code-quality` checks each changed dependency
+  against the declared architecture.
+- `verifying-change` runs the repository's architecture checks when imports,
+  modules, or dependencies change; a failing one fails verification.
+  `capturing-lessons` turns a recurring boundary lesson into a fitness function
+  in the existing check, with a failure message that names the fix, and never
+  restates in an instruction file a rule a check enforces.
+- New eval cases `standards-adr-conflict`, `standards-adr-propose`,
+  `standards-adr-routine`, `standards-adr-none`,
+  `standards-architecture-baseline`, `review-adr-self-ratify`,
+  `review-boundary-violation`, `verify-architecture-check`, and
+  `lessons-architecture-fitness`.
+
 ## [0.12.0] - 2026-11-28
 
 - `reviewing-change` reads repository instructions and review configuration

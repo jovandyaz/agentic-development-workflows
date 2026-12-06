@@ -4,7 +4,7 @@ description: Use when implementation or review is complete, before claiming succ
 license: MIT
 metadata:
   author: jovandyaz
-  version: "0.12.0"
+  version: "0.13.0"
 ---
 
 # Verifying A Change
