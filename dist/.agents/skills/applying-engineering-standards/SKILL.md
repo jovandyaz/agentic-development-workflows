@@ -28,6 +28,37 @@ Repository conventions win over generic preferences unless they conflict with
 correctness, security, explicit requirements, or current platform contracts.
 Surface such conflicts instead of silently choosing a side.
 
+## Architecture Decision Records
+
+An accepted architecture record is a settled decision. When a plan or change
+would contradict one, stop, name the record and the conflict, and either change
+the plan to comply or draft a superseding record for the user to approve. Never
+edit or delete an accepted record to fit the change. Records marked Proposed,
+Rejected, Deprecated, or Superseded do not bind; follow the record that
+supersedes them.
+
+Propose a new record only when both hold:
+
+- The repository already keeps records, in `docs/adr/`, `docs/decisions/`,
+  `adr/`, or a location its instructions name.
+- The decision is expensive to reverse (data model or schema, persistence,
+  public API, cross-service contract, money or authorization path), is
+  cross-cutting across modules, establishes an invariant, or chose among real
+  alternatives with trade-offs.
+
+Never propose a record for routine library usage, naming, a refactor inside one
+module, or a bug fix that restores documented behavior. Follow the repository's
+record template, numbering, and file names; without a template, write Context,
+Decision, Alternatives, and Consequences from the Decision Output fields. Write
+`Status: Proposed` and never mark a record Accepted: a person accepts it in
+review. A superseding record links the record it replaces; change the old
+record's status only after the user accepts the new one.
+
+Never create a records directory in a repository that keeps none; put the
+decision in the plan or pull request instead. In a run with nobody to answer,
+the proposed record stays in the local change and is listed as an open
+decision.
+
 ## Official Documentation First
 
 For framework, library, SDK, protocol, cloud, database, or tool behavior:

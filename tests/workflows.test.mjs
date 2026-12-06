@@ -1076,3 +1076,26 @@ test("findings about schema-accepted inputs are classified as reachable", () => 
     assert.match(text, rule, agent);
   }
 });
+
+test("engineering standards respect and propose architecture records", () => {
+  const text = normalizedSkill("applying-engineering-standards");
+  for (const phrase of [
+    /accepted architecture record is a settled decision/i,
+    /superseding record/i,
+    /Proposed, Rejected, Deprecated, or Superseded do not bind/i,
+    /repository already keeps records/i,
+    /expensive to reverse/i,
+    /establishes an invariant/i,
+    /Never propose a record for routine/i,
+    /Status: Proposed/,
+    /never mark a record Accepted/i,
+    /Never create a records directory/i,
+    /open decision/i,
+  ]) assert.match(text, phrase);
+  for (const name of ["developing-feature", "fixing-bug"]) {
+    assert.match(normalizedSkill(name), /accepted architecture records are settled choices/i, name);
+  }
+  for (const c of ["standards-adr-conflict", "standards-adr-propose", "standards-adr-routine", "standards-adr-none"]) {
+    assert.ok(existsSync(join(root, "plugins", "workflows", "evals", "applying-engineering-standards", c, "case.yaml")), c);
+  }
+});

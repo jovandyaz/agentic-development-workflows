@@ -2,7 +2,7 @@
   "source": "jovandyaz/agentic-development-workflows",
   "skills": {
     "applying-engineering-standards": {
-      "integrity": "sha256-f16ce6e15980cc10877d60a6adcc6657797db8a0bd9434b6d1ae8e84d330a872"
+      "integrity": "sha256-e47f2354530e8ae497ddc4a7ad87179583cfe1dec4ade55da50de7e018f5fbfb"
     },
     "assessing-code-quality": {
       "integrity": "sha256-b7500905fbe8999d4e74e6631a33f244dec7882e52c8ff39f2b688175c90d75d"
@@ -14,10 +14,10 @@
       "integrity": "sha256-bdc446eb70c9c1662accbea38f858353d3061d1c001fd0a55f682b3cb909c128"
     },
     "developing-feature": {
-      "integrity": "sha256-b7b52a5f7f26aa1fed48bfc366a085452345726849b50ef608611e5e636b23ea"
+      "integrity": "sha256-ad6127d92732bf594cfa5e3882f584f8e8688fee680ba01af7e6f8b6de772f6f"
     },
     "fixing-bug": {
-      "integrity": "sha256-64b8f7e7b15a74d9c8362b08df140b5ee186a32a117e706ad06e8ebd2bbd1b87"
+      "integrity": "sha256-0501f0d4f8b29d89d1018b9944e178f6838d24502d7af8c5e101259687d22e81"
     },
     "reviewing-change": {
       "integrity": "sha256-6a39b1bfa82880c6ebfe0b88b6716755bde0689887db7c5bf7cb611832bcd0fc"
