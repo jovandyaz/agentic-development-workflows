@@ -2,3 +2,4 @@
 node_modules/
 *.log
 plugins/workflows/evals/results/
+docs/superpowers/
