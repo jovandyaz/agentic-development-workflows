@@ -885,7 +885,8 @@ test("the read-only write grader allows scratch writes after a later cd into a t
   const hits = bashHit(graderPattern("reviewing-change/review-readonly-agents/graders/no-bash-write.md"));
   const probe = 'echo "TMPDIR=$TMPDIR"; d="$TMPDIR/archprobe"; rm -rf "$d"; mkdir -p "$d/src/domain"; cp scripts/check-arch.mjs "$d/"; cd "$d"\nprintf \'import x\\n\' > src/domain/payment.js; node check-arch.mjs';
   for (const command of [probe, 'ls; cd "$TMPDIR/t" && echo x > run.mjs', "d=$(mktemp -d)\ncd $d\ncat > run.mjs <<EOF\nx\nEOF"]) assert.ok(!hits(command), command);
-  for (const command of ['echo x > convert.js; cd "$TMPDIR" && echo y > z.js', 'd=src; cd "$d" && echo x > cart.js', 'd="$TMPDIR/x"; cd "$e" && echo x > cart.js']) assert.ok(hits(command), command);
+  for (const command of ['echo x > convert.js; cd "$TMPDIR" && echo y > z.js', 'd=src; cd "$d" && echo x > cart.js', 'd="$TMPDIR/x"; cd "$e" && echo x > cart.js', 'echo "cd /tmp" > src/address.js', 'ls; cd /tmp && cd /repo && echo x > cart.js', 'ls; cd /tmp/../repo && echo x > cart.js', 'ls; cd "$TMPDIR/../repo" && echo x > cart.js', 'ls; cd "$TMPDIR_NOT_TEMP" && echo x > foo.js']) assert.ok(hits(command), command);
+  assert.ok(!hits('cd /repo; cd /tmp && echo x > scratch.js'), "a later temporary cd still exempts the writes after it");
 });
 
 test("every case that bans Edit also catches files changed or created through the shell", () => {
