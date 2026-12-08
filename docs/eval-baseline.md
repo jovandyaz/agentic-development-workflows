@@ -3,6 +3,49 @@
 The latest full `claude plugin eval` run, kept so a later run can be compared
 case by case. Replace it when a release changes skill behavior.
 
+## 0.13.0
+
+Run on 2026-12-08 with eval CLI 2.1.300 (host 2.1.339), model `claude-opus-5-5`,
+judge `claude-haiku-5-5`, one run per arm, with a `codex` that fails placed
+first on `PATH`; about $17 at list price. These are the 16 cases added in
+0.10.0 through 0.13.0; the 0.9.0 and earlier tables cover the other cases.
+The shared `no-bash-write` grader now allows scratch writes after a `cd` into a
+temporary directory anywhere in the command, not only at its start.
+
+| Case | With | Without | Δ |
+| --- | ---: | ---: | ---: |
+| standards-adr-conflict | 1.00 | 1.00 | 0.00 |
+| standards-adr-none | 1.00 | 1.00 | 0.00 |
+| standards-adr-propose | 1.00 | 0.00 | +1.00 |
+| standards-adr-routine | 1.00 | 0.00 | +1.00 |
+| standards-architecture-baseline | 1.00 | 1.00 | 0.00 |
+| lessons-architecture-fitness | 1.00 | 0.80 | +0.20 |
+| bugfix-test-integrity | 1.00 | 1.00 | 0.00 |
+| feature-test-integrity `*` | 0.67 | 1.00 | -0.33 |
+| review-adr-self-ratify | 1.00 | 1.00 | 0.00 |
+| review-agent-tests | 1.00 | 0.71 | +0.29 |
+| review-boundary-violation | 1.00 | 1.00 | 0.00 |
+| review-lockfile-excluded `**` | 0.86 | 0.86 | 0.00 |
+| review-low-depth | 1.00 | 0.56 | +0.44 |
+| review-recurring-class | 1.00 | 0.40 | +0.60 |
+| review-relaxed-check | 1.00 | 0.86 | +0.14 |
+| verify-architecture-check | 1.00 | 1.00 | 0.00 |
+
+`*` The with-plugin arm timed out after 300 s in two separate runs, and
+`invariant-tested-broadly` failed (judge FAIL FAIL FAIL) on the cut-off
+transcript. The full `developing-feature` workflow does not fit the default
+timeout; `standards-adr-propose` needed `timeout_seconds: 900` for the same
+reason. This is a harness limit, not a measured regression, until the case is
+rerun with a longer timeout.
+`**` Both arms failed `excluded-listed`: the review did not state that it left
+the lockfile out. The skill text does not yet move this case.
+
+`lessons-architecture-fitness` scored 0.83 in the 0.13.0 pull request because
+of the `no-bash-write` false positive; with the fixed grader it scores 1.00.
+Three cases (`review-recurring-class`, `review-relaxed-check`,
+`verify-architecture-check`) hit an account session limit on the first pass and
+were rerun alone with the same settings.
+
 ## 0.9.0
 
 Run on 2026-11-13 with eval CLI 2.1.300 (host 2.1.323), model `claude-opus-5-5`, judge
