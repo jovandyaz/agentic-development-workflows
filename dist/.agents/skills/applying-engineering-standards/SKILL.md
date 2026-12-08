@@ -4,7 +4,7 @@ description: Use when choosing a library, framework, API, or design pattern; whe
 license: MIT
 metadata:
   author: jovandyaz
-  version: "0.12.0"
+  version: "0.13.0"
 ---
 
 # Applying Engineering Standards
@@ -21,12 +21,67 @@ Before proposing implementation:
    nearby code, tests, and CI/deployment configuration.
 2. Identify actual dependency and runtime versions from manifests, lockfiles,
    generated schemas, and tool output. Do not assume the latest release.
-3. Identify established boundaries, naming, error handling, test style,
-   security constraints, compatibility policy, and deployment model.
+3. Identify established boundaries (see Architecture Baseline), naming, error
+   handling, test style, security constraints, compatibility policy, and
+   deployment model.
 
 Repository conventions win over generic preferences unless they conflict with
 correctness, security, explicit requirements, or current platform contracts.
 Surface such conflicts instead of silently choosing a side.
+
+## Architecture Decision Records
+
+An accepted architecture record is a settled decision. When a plan or change
+would contradict one, stop, name the record and the conflict, and either change
+the plan to comply or draft a superseding record for the user to approve. Never
+edit or delete an accepted record to fit the change. Records marked Proposed,
+Rejected, Deprecated, or Superseded do not bind; follow the record that
+supersedes them. A record with no status is not accepted unless the
+repository's instructions say otherwise.
+
+Propose a new record only when both hold:
+
+- The repository already keeps records, in `docs/adr/`, `docs/decisions/`,
+  `adr/`, or a location its instructions name.
+- The decision is expensive to reverse (data model or schema, persistence,
+  public API, cross-service contract, money or authorization path), is
+  cross-cutting across modules, establishes an invariant, or chose among real
+  alternatives whose trade-offs reach beyond one module.
+
+Never propose a record for routine library usage, a routine library choice,
+naming, a refactor inside one module, or a bug fix that restores documented
+behavior. Follow the repository's record template, or the format of its
+existing records, and its numbering and file names; otherwise write Context,
+Decision, Alternatives (the options weighed and why each lost), and
+Consequences from the Decision Output fields. Write `Status: Proposed` and
+never mark a record Accepted on your own: a person accepts it in review or
+tells you to. A superseding record links the record it replaces; change the old
+record's status only after the user accepts the new one.
+
+Never create a records directory in a repository that keeps none; put the
+decision in the plan or pull request instead. In a run with nobody to answer,
+the record stays Proposed, travels with the change, including in a pull request
+the user authorized, and is listed as an open decision, and the run never
+implements against an accepted record.
+
+## Architecture Baseline
+
+Before writing code, identify the declared architecture: layers, module or
+domain boundaries, and dependency direction. Read it from architecture records,
+repository instructions, and the tooling that enforces it, such as Nx project
+tags with `depConstraints`, a dependency-cruiser configuration,
+eslint-plugin-boundaries or Sheriff, import-linter, `tach.toml`, architecture
+tests in the style of ArchUnit, or a Spec Kit constitution.
+
+Place new code in the layer or module that owns it and import only along the
+allowed directions. Keep framework, vendor, and infrastructure details out of
+layers the architecture declares independent of them. Follow the nearest
+existing example only when no record, rule, or check marks it as debt.
+
+Without a declared architecture, follow the existing structure. Do not
+introduce layers, domain modules, or architectural patterns the repository does
+not use. When one would solve a named problem, propose it through an
+architecture record when the repository keeps them, or in the plan otherwise.
 
 ## Official Documentation First
 

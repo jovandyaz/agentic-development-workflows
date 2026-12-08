@@ -4,7 +4,7 @@ description: Use when judging code for maintainability, design smells, unclear b
 license: MIT
 metadata:
   author: jovandyaz
-  version: "0.12.0"
+  version: "0.13.0"
 ---
 
 # Assessing Code Quality
@@ -24,13 +24,19 @@ call sites before judging a diff. Remain read-only.
 ## Analysis
 
 1. Map changed responsibilities, dependencies, public contracts, and tests.
+   Check each changed dependency against the declared architecture (layers,
+   module or domain boundaries, and allowed dependency directions that records,
+   instructions, or architecture checks state): an import against the allowed
+   direction is a finding that quotes the rule it breaks.
 2. Inspect naming, function and class size, parameter count, coupling, cohesion,
    error behavior, and unnecessary indirection.
 3. Look for concrete smells: duplication, feature envy, data clumps, primitive
    obsession, repeated conditionals, shotgun surgery, divergent change,
    speculative generality, message chains, and middle men.
 4. Relate each material smell to SRP, OCP, LSP, ISP, DIP, DRY, YAGNI, or KISS.
-5. Suppress findings that are only taste, are pre-existing, are tooling-only, or
+5. An import against the declared architecture is never tooling-only, even
+   when a check also enforces it.
+6. Suppress findings that are only taste, are pre-existing, are tooling-only, or
    conflict with an intentional repository convention.
 
 ## Severity

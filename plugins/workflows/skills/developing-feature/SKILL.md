@@ -4,7 +4,7 @@ description: Use when implementing a new capability, changing product behavior, 
 license: MIT
 metadata:
   author: jovandyaz
-  version: "0.12.0"
+  version: "0.13.0"
 ---
 
 # Developing A Feature
@@ -31,7 +31,8 @@ Missing required dependencies are blockers, not reasons to approximate them.
    Use `applying-engineering-standards` before making design or library choices.
 2. Use `brainstorming`. Clarify the user, outcome, constraints, acceptance
    criteria, and non-goals. If a design is already approved, validate that it is
-   still applicable without reopening settled choices. Otherwise obtain design
+   still applicable without reopening settled choices; accepted architecture
+   records are settled choices too. Otherwise obtain design
    approval before implementation. Record commit authorization and PR
    publication authorization separately; neither implies merge or deployment
    authorization.

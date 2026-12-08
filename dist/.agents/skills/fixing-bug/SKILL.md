@@ -4,7 +4,7 @@ description: Use when behavior is broken, a test fails, an error is reported, a 
 license: MIT
 metadata:
   author: jovandyaz
-  version: "0.12.0"
+  version: "0.13.0"
 ---
 
 # Fixing A Bug
@@ -29,7 +29,9 @@ Claude Code may use `/plugin install frontend-design@claude-plugins-official`.
    expected behavior, actual behavior, and a
    deterministic reproduction. If reproduction is impossible, collect evidence
    instead of editing speculatively.
-2. Use `systematic-debugging` to prove the cause before any fix.
+2. Use `systematic-debugging` to prove the cause before any fix. Accepted
+   architecture records are settled choices: a fix that would contradict one
+   stops and names the record.
 3. Use `test-driven-development` to add the smallest regression test. Observe
    it fail for the expected reason before changing production code.
    Derive each test from a requirement, never from the implementation: it

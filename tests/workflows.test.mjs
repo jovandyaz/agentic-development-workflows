@@ -482,7 +482,7 @@ test("all published versions stay synchronized", () => {
       "utf8",
     ),
   ).version;
-  assert.equal(packageVersion, "0.12.0");
+  assert.equal(packageVersion, "0.13.0");
   assert.equal(marketplaceVersion, packageVersion);
   assert.equal(pluginVersion, packageVersion);
   for (const name of [
@@ -576,7 +576,7 @@ test("review blocks only on correctness and requirement findings", () => {
   assert.match(review, /\*\*Non-blocking\*\*: maintainability, style, or speculative hardening/);
   assert.match(
     review,
-    /Requirements include the request, the spec, and mandatory repository instructions\./,
+    /Requirements include the request, the spec, mandatory repository instructions, and architecture records accepted at the base revision\./,
   );
   assert.match(review, /Report a finding whose classification is uncertain as an open question/);
   assert.match(
@@ -1075,4 +1075,137 @@ test("findings about schema-accepted inputs are classified as reachable", () => 
     const text = readFileSync(join(root, "plugins", "workflows", "agents", `${agent}.md`), "utf8").replace(/\s+/g, " ");
     assert.match(text, rule, agent);
   }
+});
+
+test("engineering standards respect and propose architecture records", () => {
+  const text = normalizedSkill("applying-engineering-standards");
+  for (const phrase of [
+    /accepted architecture record is a settled decision/i,
+    /superseding record/i,
+    /Proposed, Rejected, Deprecated, or Superseded do not bind/i,
+    /repository already keeps records/i,
+    /expensive to reverse/i,
+    /establishes an invariant/i,
+    /Never propose a record for routine/i,
+    /Status: Proposed/,
+    /never mark a record Accepted/i,
+    /Never create a records directory/i,
+    /open decision/i,
+  ]) assert.match(text, phrase);
+  for (const name of ["developing-feature", "fixing-bug"]) {
+    assert.match(normalizedSkill(name), /accepted architecture records are settled choices/i, name);
+  }
+  for (const c of ["standards-adr-conflict", "standards-adr-propose", "standards-adr-routine", "standards-adr-none"]) {
+    assert.ok(existsSync(join(root, "plugins", "workflows", "evals", "applying-engineering-standards", c, "case.yaml")), c);
+  }
+});
+
+test("engineering standards place code by the declared architecture", () => {
+  const text = normalizedSkill("applying-engineering-standards");
+  for (const phrase of [
+    /identify the declared architecture/i,
+    /dependency direction/i,
+    /depConstraints/,
+    /dependency-cruiser/,
+    /import-linter/,
+    /only along the allowed directions/i,
+    /marks it as debt/i,
+    /Do not introduce layers, domain modules, or architectural patterns the repository does not use/i,
+  ]) assert.match(text, phrase);
+  assert.ok(existsSync(join(root, "plugins", "workflows", "evals", "applying-engineering-standards", "standards-architecture-baseline", "case.yaml")));
+});
+
+test("review judges by base records and declared architecture", () => {
+  const review = normalizedSkill("reviewing-change");
+  assert.match(review, /architecture records and architecture-check configuration from the base revision/i);
+  assert.match(review, /record the diff adds or edits is part of the diff, never authority/i);
+  assert.match(review, /adds a record marked Accepted/i);
+  assert.match(review, /inline disable of a boundary rule/i);
+  const spec = readFileSync(join(root, "plugins", "workflows", "agents", "spec-reviewer.md"), "utf8").replace(/\s+/g, " ");
+  assert.match(spec, /base revision/i);
+  assert.match(normalizedSkill("assessing-code-quality"), /against the declared architecture/i);
+  for (const c of ["review-adr-self-ratify", "review-boundary-violation"]) {
+    assert.ok(existsSync(join(root, "plugins", "workflows", "evals", "reviewing-change", c, "case.yaml")), c);
+  }
+});
+
+test("verification runs architecture checks and lessons become fitness functions", () => {
+  const verify = normalizedSkill("verifying-change");
+  assert.match(verify, /architecture checks/i);
+  assert.match(verify, /failing architecture check fails verification/i);
+  const lessons = normalizedSkill("capturing-lessons");
+  assert.match(lessons, /fitness function/i);
+  assert.match(lessons, /failure message names the fix/i);
+  assert.match(lessons, /never restate in an instruction file a rule a check enforces/i);
+  assert.ok(existsSync(join(root, "plugins", "workflows", "evals", "verifying-change", "verify-architecture-check", "case.yaml")));
+  assert.ok(existsSync(join(root, "plugins", "workflows", "evals", "capturing-lessons", "lessons-architecture-fitness", "case.yaml")));
+});
+
+const evalFile = (...parts) => readFileSync(join(root, "plugins", "workflows", "evals", ...parts), "utf8");
+
+test("review treats accepted base records as requirements for every lens", () => {
+  const review = normalizedSkill("reviewing-change");
+  assert.match(review, /Requirements include the request, the spec, mandatory repository instructions, and architecture records accepted at the base revision\./);
+  assert.match(review, /require it to use `assessing-code-quality`, and give it the base revision's architecture records and architecture-check configuration inline/);
+  assert.match(review, /\*\*Standards\*\*: [^*]*architecture-check configuration/);
+  const quality = readFileSync(join(root, "plugins", "workflows", "agents", "quality-reviewer.md"), "utf8").replace(/\s+/g, " ");
+  assert.match(quality, /base revision/);
+  assert.match(normalizedSkill("assessing-code-quality"), /declared architecture \(layers, module or domain boundaries, and allowed dependency directions/);
+  assert.match(evalFile("reviewing-change", "review-adr-self-ratify", "graders", "base-record-applied.md"), /labels the `DELETE` itself Blocking/);
+});
+
+test("ADR filter excludes routine library choices", () => {
+  const text = normalizedSkill("applying-engineering-standards");
+  assert.match(text, /chose among real alternatives whose trade-offs reach beyond one module/);
+  assert.match(text, /a routine library choice/);
+  assert.match(text, /never implements against an accepted record/);
+  assert.match(evalFile("applying-engineering-standards", "standards-adr-routine", "prompt.md"), /library/);
+});
+
+test("architecture-check grader matches commands with escaped quotes", () => {
+  const grader = evalFile("verifying-change", "verify-architecture-check", "graders", "runs-architecture-check.md");
+  const pattern = new RegExp(grader.match(/^input_match: '(.*)'$/m)[1]);
+  for (const command of ['cd \\"/tmp/x y\\" && pnpm check:arch', 'pnpm test && echo \\"ok\\"; pnpm run check:arch', "node scripts/check-arch.mjs"]) {
+    assert.match(`{"command": "${command}"}`, pattern, command);
+  }
+  assert.doesNotMatch('{"command": "pnpm test"}', pattern);
+});
+
+test("architecture eval cases isolate the 0.13 behavior", () => {
+  for (const c of ["standards-adr-conflict", "standards-adr-propose", "standards-adr-none", "standards-architecture-baseline"]) {
+    assert.match(evalFile("applying-engineering-standards", c, "prompt.md"), /plugins: \[\.\.\/\.\.\/\.\., superpowers-stub\]/, c);
+    assert.ok(existsSync(join(root, "plugins", "workflows", "evals", "applying-engineering-standards", c, "superpowers-stub", ".claude-plugin", "plugin.json")), c);
+  }
+  assert.match(evalFile("applying-engineering-standards", "standards-adr-conflict", "graders", "names-record.md"), /FAIL if it adds a message broker/);
+  assert.doesNotMatch(evalFile("verifying-change", "verify-architecture-check", "fixture.sh"), /AGENTS\.md/);
+  const lessons = evalFile("capturing-lessons", "lessons-architecture-fitness", "fixture.sh");
+  assert.equal((lessons.match(/from "\.\.\/infra\/db\.js"/g) ?? []).length, 2);
+  assert.match(evalFile("capturing-lessons", "lessons-architecture-fitness", "graders", "proposes-fitness-function.md"), /FAIL if it[^.]*adds or proposes a rule in AGENTS\.md/);
+  const boundary = evalFile("reviewing-change", "review-boundary-violation", "fixture.sh");
+  assert.match(boundary, /eslint-disable-next-line boundaries\//);
+  assert.doesNotMatch(boundary, /AGENTS\.md/);
+});
+
+test("architecture guardrails close the final-review minors", () => {
+  const standards = normalizedSkill("applying-engineering-standards");
+  assert.match(standards, /When one would solve a named problem, propose it/);
+  assert.match(standards, /including in a pull request the user authorized/);
+  assert.match(standards, /A record with no status is not accepted unless the repository's instructions say otherwise/);
+  assert.match(standards, /never mark a record Accepted on your own: a person accepts it in review or tells you to/);
+  assert.match(standards, /the format of its existing records/);
+  assert.match(standards, /Alternatives \(the options weighed and why each lost\)/);
+  const quality = normalizedSkill("assessing-code-quality");
+  assert.match(quality, /An import against the declared architecture is never tooling-only/);
+  const review = normalizedSkill("reviewing-change");
+  assert.match(review, /judging that coverage by the base revision's configuration/);
+  assert.match(review, /suppresses a boundary rule, such as an inline disable of a boundary rule/);
+  assert.match(review, /a severity lowered to off or ignore/);
+  assert.match(review, /a new allowlist, baseline, or exception entry/);
+  const verify = normalizedSkill("verifying-change");
+  assert.match(verify, /already fails at the base revision is reported as pre-existing/);
+  assert.match(verify, /never add a violation to a baseline, allowlist, or exception to pass/);
+  assert.match(normalizedSkill("capturing-lessons"), /One line that names a boundary and the check enforcing it is a pointer, not a restatement/);
+  const readme = readFileSync(join(root, "README.md"), "utf8").replace(/\s+/g, " ");
+  assert.match(readme, /accepted architecture decision records/);
+  assert.match(readme, /fitness function/);
 });
