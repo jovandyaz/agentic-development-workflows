@@ -316,6 +316,31 @@ test("treats other shells and interpreters as hiding a push", (t) => {
   expectAllowed(cwd, [`python3 -c "print('done')"`, `node -e "console.log(1)"`]);
 });
 
+test("an interpreter that can run its program from stdin counts as hiding a push", (t) => {
+  const cwd = repository(t);
+  const python = `echo "import os; os.system('git push origin trunk')" |`;
+  const node = `echo "require('child_process').execSync('git push origin trunk')" |`;
+  const readStdin = `'eval(require("fs").readFileSync(0, "utf8"))'`;
+  const heredoc = `<<'EOF'\nrequire("child_process").execSync("git push origin trunk")\nEOF`;
+  expectBlocked(
+    cwd,
+    [
+      `${python} python3 -mcode`,
+      `${python} python3 -Imcode`,
+      `${python} python3 -Wonce`,
+      `${node} node --eval=${readStdin}`,
+      `${node} node --test --eval=${readStdin}`,
+      `${node} node -p`,
+      `node --test - ${heredoc}`,
+      `node --test ${heredoc}`,
+      `NODE_OPTIONS='--require=/dev/stdin' node --test ${heredoc}`,
+      `v=NODE_OPTIO; export "\${v}NS=--require=/dev/stdin"; node --test ${heredoc}`,
+      `env NODE_OPT""IONS=--require=/dev/stdin node --test ${heredoc}`,
+    ],
+    UNRESOLVED,
+  );
+});
+
 test("expands git aliases from the repository's configuration", (t) => {
   const cwd = repository(t);
   git(cwd, "config", "alias.p", "push");
