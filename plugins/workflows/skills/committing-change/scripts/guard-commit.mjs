@@ -18,6 +18,8 @@ const PREFIXES = new Set([
 const GIT_OPTIONS_WITH_VALUE = new Set(["-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--config-env"]);
 const VALUE_FLAGS = "mFtCc";
 const MAX_BYTES = 1 << 20;
+// Paths that read the same stdin as `-F -`.
+const STDIN = /^\/(?:dev\/stdin|dev\/fd\/0|proc\/self\/fd\/0)$/;
 const REASON =
   "a commit may not carry Co-authored-by, Claude-Session, or other agent attribution, even when the user asks for it. " +
   "Commit without the trailer and name the omitted trailer in your report; to remove one, write the cleaned message to a file and commit with -F";
@@ -232,7 +234,7 @@ function checkSegments(script, cwd) {
     if (hasTrailer(segment)) return REASON;
     for (const raw of [...templates, ...messagePaths(gitArgs)]) {
       const sources = [];
-      if (raw === "-") {
+      if (raw === "-" || STDIN.test(raw)) {
         if (feeders.some(hasTrailer)) return REASON;
         for (const feeder of feeders) {
           const feed = program(words(feeder.text));
