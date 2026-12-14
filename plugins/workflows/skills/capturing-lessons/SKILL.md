@@ -4,7 +4,7 @@ description: Use when a confirmed defect, review finding, verification failure, 
 license: MIT
 metadata:
   author: jovandyaz
-  version: "0.13.0"
+  version: "0.13.1"
 ---
 
 # Capturing Lessons

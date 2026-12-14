@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.13.1] - 2026-12-14
+
+- `committing-change`'s `scripts/guard-commit.mjs` treats `-F /dev/stdin`,
+  `/dev/fd/0`, and `/proc/self/fd/0` like `-F -`, so a trailer piped or
+  redirected into the commit through one of those paths is blocked.
+
 ## [0.13.0] - 2026-12-06
 
 - `applying-engineering-standards` treats an accepted architecture decision
