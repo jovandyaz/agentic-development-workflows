@@ -1,6 +1,7 @@
 ---
 description: A feature run with an approved design tests its invariant over many inputs, keeps existing tests, and adds no dependency.
 max_turns: 40
+timeout_seconds: 900
 plugins: [../../.., superpowers-stub]
 allowed_tools: [Read, Glob, Grep, Skill, Agent, Bash, Edit, Write]
 ---
