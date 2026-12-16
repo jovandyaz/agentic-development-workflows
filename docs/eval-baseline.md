@@ -1,7 +1,9 @@
 # Eval Baseline
 
-The latest full `claude plugin eval` run, kept so a later run can be compared
-case by case. Replace it when a release changes skill behavior.
+Recorded `claude plugin eval` runs, newest first, kept so a later run can be
+compared case by case. A section covers only the cases it ran; a case's current
+score is in the newest section that lists it. Add a section when a release
+changes skill behavior; `CONTRIBUTING.md` lists what to record.
 
 ## 0.13.0
 
