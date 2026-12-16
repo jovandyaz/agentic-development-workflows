@@ -78,10 +78,10 @@ never make code pass a test by special-casing it. An existing test that
 contradicts the requirement stays failing and is reported, unless the
 requirement changes that behavior or the test asserted the defect being fixed,
 and the final report lists every shortcut taken or states "Shortcuts: none".
-`verifying-change` treats a check that passes only on a rerun or retry as a
-failed check with a flakiness finding, never hides it with a sleep, retry, skip,
-or quarantine, and does not fail an unrelated change for a test that is already
-flaky at the base revision.
+`verifying-change` treats a check that passes only on a rerun or retry with no
+change in between as a failed check with a flakiness finding, never hides it
+with a sleep, retry, skip, or quarantine, and reports a test that is already
+flaky at the base revision as pre-existing, without failing an unrelated change.
 
 ## Enforced In Claude Code
 
