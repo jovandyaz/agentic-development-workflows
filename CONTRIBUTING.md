@@ -81,7 +81,8 @@ passed.
    release version, and at most 500 lines.
 2. Add the name to `expectedSkills` in `scripts/validate.mjs` and to the skill
    lists in `README.md` and `plugins/workflows/README.md`, and update the skill
-   count in those READMEs and in `tests/sync-portable.test.mjs`.
+   count in those READMEs. In `tests/sync-portable.test.mjs`, update the
+   count and add the name to the `expected` list.
 3. Add at least three eval cases under `plugins/workflows/evals/<name>/`, each
    with at least one grader.
 4. Add regression tests in `tests/` for its rules, then run `pnpm build`,

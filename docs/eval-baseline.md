@@ -7,10 +7,10 @@ changes skill behavior; `CONTRIBUTING.md` lists what to record.
 
 ## 0.14.0
 
-Run on 2026-12-16 with Claude Code 2.1.349, judge `claude-haiku-5-5`, three
-runs per arm, with a `codex` that fails placed first on `PATH`; $9.21 at list
-price. Scores count only scored graders; `skill-fired` is a with-only
-indicator.
+Run on 2026-12-16 with eval CLI 2.1.349 (host 2.1.349, the `claudeVersion` in
+each result), judge `claude-haiku-5-5`, three runs per arm, with a `codex` that
+fails placed first on `PATH`; $9.21 at list price. Scores count only scored
+graders; `skill-fired` is a with-only indicator.
 
 | Case | Model | With | Without | Δ | Skill fired |
 | --- | --- | ---: | ---: | ---: | ---: |
