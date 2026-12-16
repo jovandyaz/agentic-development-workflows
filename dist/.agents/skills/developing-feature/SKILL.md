@@ -1,6 +1,6 @@
 ---
 name: developing-feature
-description: Use when implementing a new capability, changing product behavior, adding an integration, or beginning feature work before writing implementation code.
+description: Use when implementing a new capability, changing product behavior, adding an integration, making tests that already specify new behavior pass, or beginning feature work before writing implementation code.
 license: MIT
 metadata:
   author: jovandyaz
