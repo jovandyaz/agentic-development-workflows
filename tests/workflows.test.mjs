@@ -758,6 +758,12 @@ test("reviewers get no lockfile or generated diff text", () => {
   ]) {
     assert.match(text, rule);
   }
+  const report = text.split("## Synthesis")[1];
+  assert.match(
+    report,
+    /the review depth and its reason, each file left out of the diff text by path with its changed-line count, lenses executed/,
+    "the report lists every left-out file",
+  );
 });
 
 test("a change cannot relax the instructions or checks that judge it", () => {
