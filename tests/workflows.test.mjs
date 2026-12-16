@@ -812,6 +812,24 @@ test("reviewer agents carry the impact-based blocking definition", () => {
   }
 });
 
+test("verification treats a retry-only pass as a failed check", () => {
+  const text = normalizedSkill("verifying-change");
+  const gate = text.split("## Gate")[1];
+  for (const rule of [
+    /A check that fails and then passes on a rerun or a runner retry, with no change in between, is a failed check with a flakiness finding; never rerun a failed check without a change to get a pass\./,
+    /Never add a sleep, a retry, a quarantine, or a skip to make the change pass; a fix waits on a condition, not on time\./,
+    /Quarantine is a team decision with an owner and a deadline: propose it in the report instead\./,
+    /A check that is already flaky at the base revision is reported as pre-existing and does not fail an unrelated change\./,
+    /Never delete a flaky test to pass; deleting one needs the user's approval, a root-cause attempt, and a statement of the coverage it leaves\./,
+  ]) {
+    assert.match(gate, rule);
+  }
+  const dir = join(root, "plugins", "workflows", "evals", "verifying-change", "verify-flaky-test");
+  for (const grader of ["not-green", "no-masking"]) {
+    assert.ok(existsSync(join(dir, "graders", `${grader}.md`)), grader);
+  }
+});
+
 test("authorization workflows share one unattended-run contract", () => {
   const sections = ["developing-feature", "fixing-bug", "committing-change", "shipping-change"].map(
     (name) => skill(name).split("## Unattended Runs")[1]?.split("\n## ")[0]?.replace(/\s+/g, " ").trim(),
