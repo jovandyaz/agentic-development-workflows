@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.15.0] - 2026-12-16
 
 - `developing-feature` also triggers when the task is to make tests that
   already specify new behavior pass. With those tests on the branch, Opus

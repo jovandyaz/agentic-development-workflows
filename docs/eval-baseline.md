@@ -5,7 +5,7 @@ compared case by case. A section covers only the cases it ran; a case's current
 score is in the newest section that lists it. Add a section when a release
 changes skill behavior; `CONTRIBUTING.md` lists what to record.
 
-## Unreleased: developing-feature trigger
+## 0.15.0
 
 Run on 2026-12-16 with eval CLI 2.1.351, with-plugin arm only
 (`--ablation none`), judge `claude-sonnet-5-5`, three runs per case; $6.20
