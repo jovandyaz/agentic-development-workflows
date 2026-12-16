@@ -26,6 +26,8 @@ the code; `CONTRIBUTING.md` covers release and pull-request process for humans.
 
 ## Skill Authoring
 
+- Follow the "Adding a skill" and "Writing an eval case" checklists in
+  `CONTRIBUTING.md`.
 - Name skills in gerund form, such as `verifying-change`, consistently across
   the collection.
 - Descriptions start with `Use when` and state triggering conditions only.

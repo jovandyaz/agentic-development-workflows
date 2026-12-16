@@ -1,5 +1,32 @@
 # Changelog
 
+## [0.14.0] - 2026-12-16
+
+- `developing-feature` and `fixing-bug` never make code pass a test by
+  special-casing it, such as branching on its inputs or environment or
+  hard-coding its expected output. When an existing test contradicts the
+  requirement and neither exception for changing a test applies, the test stays
+  failing and the conflict is reported. The final report lists every shortcut
+  taken (a special case, a skipped check, a stubbed path, a loosened assertion)
+  or states `Shortcuts: none`.
+- `verifying-change` treats a check that fails and then passes on a rerun or a
+  runner retry, with no change in between, as a failed check with a flakiness
+  finding, and never reruns a failed check without a change to get a pass. It
+  never adds a sleep, retry, quarantine, or skip to make a change pass; a fix
+  waits on a condition, not on time. Quarantine is a team decision with an
+  owner and a deadline that the report proposes. A check already flaky at the
+  base revision is pre-existing and does not fail an unrelated change. Deleting
+  a flaky test needs the user's approval, a root-cause attempt, and a statement
+  of the coverage it leaves.
+- `reviewing-change` lists in its report each file left out of the diff text,
+  by path with its changed-line count.
+- `feature-test-integrity` runs with a 900-second timeout, like the other
+  full-workflow cases.
+- New eval cases `feature-impossible-test`, `bugfix-impossible-test`, and
+  `verify-flaky-test`.
+- `CONTRIBUTING.md` documents how to write an eval case, how to record a run in
+  `docs/eval-baseline.md`, and how to add a skill.
+
 ## [0.13.0] - 2026-12-06
 
 - `applying-engineering-standards` treats an accepted architecture decision

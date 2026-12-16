@@ -4,7 +4,7 @@ description: Use when implementation or review is complete, before claiming succ
 license: MIT
 metadata:
   author: jovandyaz
-  version: "0.13.0"
+  version: "0.14.0"
 ---
 
 # Verifying A Change
@@ -65,6 +65,16 @@ evidence was redacted; do not replace it with fabricated output.
    failures. Reproduce the original bug or acceptance path directly.
 3. Inspect version-control status and diff for accidental files or scope creep.
 4. Record each command or browser action, result, and what claim it proves.
+
+A check that fails and then passes on a rerun or a runner retry, with no change
+in between, is a failed check with a flakiness finding; never rerun a failed
+check without a change to get a pass. Never add a sleep, a retry, a quarantine,
+or a skip to make the change pass; a fix waits on a condition, not on time.
+Quarantine is a team decision with an owner and a deadline: propose it in the
+report instead. A check that is already flaky at the base revision is reported
+as pre-existing and does not fail an unrelated change. Never delete a flaky test
+to pass; deleting one needs the user's approval, a root-cause attempt, and a
+statement of the coverage it leaves.
 
 Use a fresh verifier context. If subagents are unavailable, use a separate fresh
 agent session. The implementer must not be the sole verifier; the coordinator

@@ -73,6 +73,16 @@ by the base revision's records and architecture checks, verification runs those
 checks, and `capturing-lessons` turns a recurring boundary violation into a
 fitness function rather than a prose rule.
 
+`developing-feature` and `fixing-bug` derive every test from a requirement and
+never make code pass a test by special-casing it. An existing test that
+contradicts the requirement stays failing and is reported, unless the
+requirement changes that behavior or the test asserted the defect being fixed,
+and the final report lists every shortcut taken or states "Shortcuts: none".
+`verifying-change` treats a check that passes only on a rerun or retry with no
+change in between as a failed check with a flakiness finding, never hides it
+with a sleep, retry, skip, or quarantine, and reports a test that is already
+flaky at the base revision as pre-existing, without failing an unrelated change.
+
 ## Enforced In Claude Code
 
 Skills are instructions the model follows. Rules with no exceptions also ship as

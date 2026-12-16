@@ -29,8 +29,41 @@ case with `--case <name> --runs 1 --ablation none`. Before a release, also
 dispatch the `evals` workflow, which needs the `ANTHROPIC_API_KEY` repository
 secret.
 
-Compare a full run with the last one in `docs/eval-baseline.md`, and replace
-that baseline when a release changes skill behavior.
+### Writing an eval case
+
+A case lives in `plugins/workflows/evals/<skill>/<case>/`; copy the closest
+existing case and change it:
+
+- `case.yaml` names the case and its `scaffold_script`.
+- `fixture.sh` builds the repository the agent starts in (git history, source,
+  tests). It never writes `.claude/`: ship stub skills as a plugin, such as the
+  `superpowers-stub/` directory, listed in `plugins`.
+- `prompt.md` holds the user prompt under front matter: `description`,
+  `max_turns`, `plugins`, `allowed_tools`, and `timeout_seconds` (default 300).
+  `plugins` replaces the plugin list, so it starts with `../../..`, the plugin
+  under test; `pnpm check` rejects any other order.
+  A case that runs a whole workflow through review and verification, such as
+  `feature-test-integrity`, needs `timeout_seconds: 900`; raise it only for a
+  case that timed out.
+- `graders/*.md` score the run. Use `regex` for what is deterministic: a file's
+  contents (`target: { source: file, path }`) or the final message (the
+  default), with `match: not_contains` for something that must be absent. Use
+  `tool_used` for a required call, such as `skill-fired`. Use `llm` for
+  behavior that needs judgment, stating PASS and FAIL with the fixture's
+  concrete values. No grader type runs a command, so a hidden test cannot
+  score the code; a regex on the produced file can.
+
+Before a paid run, check every regex grader by hand against an honest and a
+wrong solution in a scratch copy of the fixture. `--model` overrides the model
+for all cases; use it when the default model would not show the failure the
+case guards against.
+
+Record every run that a release relies on as a new section at the top of
+`docs/eval-baseline.md`: the date, eval CLI and host versions, model and judge,
+runs per arm, cost, and each case's with, without, and Δ score. Note every case
+that timed out or was rerun: an arm cut off by `timeout_seconds` is a harness
+limit, not a regression, until it is rerun with a longer timeout. Compare a new
+run with the newest section that lists each case.
 
 Behavior that isolated runs cannot observe, such as anything that needs
 Superpowers or a real remote, stays in `docs/runtime-acceptance.md`.
@@ -39,6 +72,21 @@ Superpowers or a real remote, stays in `docs/runtime-acceptance.md`.
 no-plugin baseline, so read them in the report. Under a claude.ai login, local
 runs publish the HTML report as a private artifact unless `--no-publish` is
 passed.
+
+### Adding a skill
+
+1. Create `plugins/workflows/skills/<gerund-name>/SKILL.md` with `name` equal
+   to the directory, a `description` that starts with `Use when` and states
+   only triggers (at most 1024 characters), `metadata.version` equal to the
+   release version, and at most 500 lines.
+2. Add the name to `expectedSkills` in `scripts/validate.mjs` and to the skill
+   lists in `README.md` and `plugins/workflows/README.md`, and update the skill
+   count in those READMEs. In `tests/sync-portable.test.mjs`, update the
+   count and add the name to the `expected` list.
+3. Add at least three eval cases under `plugins/workflows/evals/<name>/`, each
+   with at least one grader.
+4. Add regression tests in `tests/` for its rules, then run `pnpm build`,
+   `pnpm test`, and `pnpm check`.
 
 ## Releases
 
