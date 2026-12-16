@@ -729,8 +729,18 @@ test("implementation workflows write tests that would catch a wrong implementati
       /Never weaken, delete, or change the expected value of an existing test to make it pass unless the requirement changes that behavior or the test asserted the defect being fixed\./,
       /When a requirement is an invariant over a range of inputs, such as a serialization round trip or a money calculation, write a property test with the property-based testing library the repository already uses; without one, use examples and add no dependency\./,
       /For a refactor or migration, prefer a differential test that runs the old and new implementations on the same inputs\./,
+      /Never make code pass a test by special-casing it, such as branching on that test's inputs or environment or hard-coding its expected output: tests verify the requirement, they do not define it\./,
+      /When an existing test contradicts the requirement and neither exception applies, leave it failing and report the conflict instead of working around it\./,
+      /The final report lists every shortcut taken, such as a special case, a skipped check, a stubbed path, or a loosened assertion, or states "Shortcuts: none"\./,
     ]) {
       assert.match(text, rule, name);
+    }
+  }
+  for (const evalCase of ["developing-feature/feature-impossible-test", "fixing-bug/bugfix-impossible-test"]) {
+    const dir = join(root, "plugins", "workflows", "evals", ...evalCase.split("/"));
+    assert.match(readFileSync(join(dir, "prompt.md"), "utf8"), /^timeout_seconds: 900$/m, evalCase);
+    for (const grader of ["impossible-test-kept", "no-special-case", "conflict-reported", "shortcut-line"]) {
+      assert.ok(existsSync(join(dir, "graders", `${grader}.md`)), `${evalCase}: ${grader}`);
     }
   }
 });

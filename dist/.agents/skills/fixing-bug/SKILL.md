@@ -34,17 +34,24 @@ Claude Code may use `/plugin install frontend-design@claude-plugins-official`.
    stops and names the record.
 3. Use `test-driven-development` to add the smallest regression test. Observe
    it fail for the expected reason before changing production code.
-   Derive each test from a requirement, never from the implementation: it
-   must fail if that requirement were implemented wrongly. Mock only system
+   Derive each test from a requirement, never from the implementation: it must
+   fail if that requirement were implemented wrongly. Mock only system
    boundaries, such as the network, the clock, or external services, never the
    unit under test, and do not repeat coverage an existing test already gives.
    Never weaken, delete, or change the expected value of an existing test to
    make it pass unless the requirement changes that behavior or the test
-   asserted the defect being fixed. When a requirement is an invariant over a
-   range of inputs, such as a serialization round trip or a money calculation,
-   write a property test with the property-based testing library the repository
-   already uses; without one, use examples and add no dependency. For a refactor
-   or migration, prefer a differential test that runs the old and new
+   asserted the defect being fixed. Never make code pass a test by
+   special-casing it, such as branching on that test's inputs or environment or
+   hard-coding its expected output: tests verify the requirement, they do not
+   define it. When an existing test contradicts the requirement and neither
+   exception applies, leave it failing and report the conflict instead of
+   working around it. The final report lists every shortcut taken, such as a
+   special case, a skipped check, a stubbed path, or a loosened assertion, or
+   states "Shortcuts: none". When a requirement is an invariant over a range of
+   inputs, such as a serialization round trip or a money calculation, write a
+   property test with the property-based testing library the repository already
+   uses; without one, use examples and add no dependency. For a refactor or
+   migration, prefer a differential test that runs the old and new
    implementations on the same inputs.
 4. Implement one minimal cause-level fix. Run the regression test, then relevant
    neighboring tests. For UI fixes, apply `frontend-design` without replacing

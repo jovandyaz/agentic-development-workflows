@@ -14,10 +14,10 @@
       "integrity": "sha256-f499409450354eaa464ba770ae6476eed99ad11bc70ea3fe0c8665ef0b110329"
     },
     "developing-feature": {
-      "integrity": "sha256-9bb8561704247d26ab333a11a50481f18d20d698d50647531b473b70c95f59ce"
+      "integrity": "sha256-f746881185bc4342b1da5c67a35769cc38d806b028e67154b8b4db6dc33d5784"
     },
     "fixing-bug": {
-      "integrity": "sha256-06febbb317d5353e45d6a4f8dcbfaa5ef3986ee40ddebb3e8bc9078abaf099ce"
+      "integrity": "sha256-f0ecbf0dc78e3633f88858fba71814ccf3d2c1e3f18667b9b3aa9548c1d9f3ea"
     },
     "reviewing-change": {
       "integrity": "sha256-05cce565666a3ef1c4cc7014193363866129b9a2c17aaf937c50c5f41ab946fd"
