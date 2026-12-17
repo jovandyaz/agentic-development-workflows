@@ -14,7 +14,8 @@ const MENTIONS_GIT = /\b(?:git|nodegit|pygit2|dulwich)\b/;
 const MENTIONS_PUSH = /\bpush\b/;
 // Such a program can take the push from outside its own text.
 const READS_ELSEWHERE = /[$`]|environ|getenv|printenv|\b(?:env|argv)\b/i;
-const DECLARED_ARRAY = /\bconst\s+([A-Za-z_$][\w$]*)\s*(?::[^=;\n]{1,80})?=\s*\[[^[\]]*\](?!\s*[[.(?])/g;
+const JS_ASSIGNMENT =
+  /(?:\b(const|let|var)\s+)?(?<![\w$.])([A-Za-z_$][\w$]*)\s*(?::[^=;\n]{1,80})?(?:\?\?|\|\||&&)?=(?![=>])\s*((?:\[(?:[^[\]]|\[[^[\]]*\])*\]|new Array\([^()]*\))(?!\s*[[.(?]))?/g;
 const NAMED_PUSH = /(?<![\w$.])([A-Za-z_$][\w$]*)\.push\(/g;
 const CURRENT_BRANCH = /^\s*git\s+(branch\s+--show-current|rev-parse\s+--abbrev-ref\s+HEAD)\s*$/;
 const REDIRECT = /&>>?|<<<|<<-?|<>|[<>]&|>>|>\||[<>]/y;
@@ -321,8 +322,13 @@ const mentionsPush = (program, text) =>
   MENTIONS_GIT.test(text) && MENTIONS_PUSH.test(program === "node" ? withoutArrayPushes(text) : text);
 
 function withoutArrayPushes(text) {
-  const arrays = new Set([...text.matchAll(DECLARED_ARRAY)].map(([, name]) => name));
-  return text.replace(NAMED_PUSH, (call, name) => (arrays.has(name) ? "" : call));
+  const arrays = new Set();
+  const others = new Set();
+  for (const [, declared, name, array] of text.matchAll(JS_ASSIGNMENT)) {
+    if (!array) others.add(name);
+    else if (declared) arrays.add(name);
+  }
+  return text.replace(NAMED_PUSH, (call, name) => (arrays.has(name) && !others.has(name) ? "" : call));
 }
 const definesAlias = (words) => words.some((word) => /^alias\./i.test(word ?? ""));
 const expandHome = (path) => path.replace(/^~(?=$|[\\/])/, homedir());
