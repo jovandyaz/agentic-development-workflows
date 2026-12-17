@@ -13,7 +13,7 @@ const GIT_ENVIRONMENT = /^GIT_(DIR|WORK_TREE|COMMON_DIR|NAMESPACE|CONFIG\w*)=/;
 const MENTIONS_GIT = /\b(?:git|nodegit|pygit2|dulwich)\b/;
 const MENTIONS_PUSH = /\bpush\b/;
 // Such a program can take the push from outside its own text.
-const READS_ELSEWHERE = /[$`]|environ|getenv|\b(?:env|argv)\b/i;
+const READS_ELSEWHERE = /[$`]|environ|getenv|printenv|\b(?:env|argv)\b/i;
 const DECLARED_ARRAY = /\bconst\s+([A-Za-z_$][\w$]*)\s*(?::[^=;\n]{1,80})?=\s*\[[^[\]]*\](?!\s*[[.(?])/g;
 const NAMED_PUSH = /(?<![\w$.])([A-Za-z_$][\w$]*)\.push\(/g;
 const CURRENT_BRANCH = /^\s*git\s+(branch\s+--show-current|rev-parse\s+--abbrev-ref\s+HEAD)\s*$/;
@@ -77,7 +77,8 @@ function scan(text, start, nested, depth) {
   let substitutions = [];
   let heredocs = [];
   // null marks a source this parser cannot see.
-  let stdin = [];
+  let stdin = null;
+  let otherInput = false;
   let descriptor = "";
   let word = "";
   let started = false;
@@ -101,19 +102,20 @@ function scan(text, start, nested, depth) {
     if (!redirect) words.push(word);
     else if (redirect.startsWith("<")) {
       const heredoc = redirect === "<<" || redirect === "<<-";
-      const seen = (heredoc || redirect === "<<<") && (descriptor === "" || descriptor === "0");
-      if (heredoc) heredocs.push({ delimiter: word, tabs: redirect === "<<-", expands: !quoted, input: seen ? stdin : null });
-      if (!seen) stdin.push(null);
-      else if (!heredoc) stdin.push(word);
-    } else if (descriptor === "0") stdin.push(null);
+      const input = { text: redirect === "<<<" ? word : null };
+      if (heredoc) heredocs.push({ delimiter: word, tabs: redirect === "<<-", expands: !quoted, input });
+      if (descriptor === "" || descriptor === "0") stdin = input;
+      else otherInput = true;
+    } else if (descriptor === "0") stdin = { text: null };
     redirect = null;
     clear();
   };
   const endCommand = (operator) => {
     endWord();
     redirect = null;
-    if (words.length > 0 || substitutions.length > 0) commands.push({ words, substitutions, operator, stdin });
-    stdin = [];
+    if (words.length > 0 || substitutions.length > 0) commands.push({ words, substitutions, operator, stdin: otherInput ? null : stdin });
+    stdin = null;
+    otherInput = false;
     words = [];
     substitutions = [];
   };
@@ -157,7 +159,7 @@ function scan(text, start, nested, depth) {
         const content = expands ? text.slice(line, end).replaceAll("\\\n", "") : text.slice(line, end);
         if (content.replace(tabs ? /^\t+|\r$/g : /\r$/, "") === delimiter) break;
       }
-      input?.push(text.slice(body, line));
+      input.text = text.slice(body, line);
       if (expands) expand(body, Math.min(line, text.length));
     }
     heredocs = [];
@@ -237,9 +239,10 @@ export function pushCommands(command, cwd, run = gitRunner(Date.now() + BUDGET_M
     if (program === "eval") return hides(args.join(" "), depth);
     // A shell or interpreter reading stdin runs text this parser only saw as data, so a mention of a push counts:
     // in that text when its redirections show all of it, and otherwise anywhere in the command.
-    const visible = stdin.length > 0 && !stdin.includes(null) && !READS_ELSEWHERE.test(stdin.join("\n"));
+    const script = stdin?.text ?? null;
+    const visible = script !== null && !READS_ELSEWHERE.test(script) && !/\bBASH_ENV\b/.test(command);
     const operands = programOperands(program, args);
-    const readsStdin = () => mentionsPush(program, visible ? [...args, ...stdin].join("\n") : command);
+    const readsStdin = () => mentionsPush(program, visible ? [...args, script].join("\n") : command);
     const takesStdin = operands.length === 0 || STDIN.test(operands[0]);
     if (SHELLS.has(program)) {
       if (args.some((arg) => /^-[a-z]*c/i.test(arg))) return args.some((arg) => !arg.startsWith("-") && hides(arg, depth));
