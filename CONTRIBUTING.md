@@ -23,9 +23,25 @@ model call billed to your account.
     pnpm run eval
 
 Run it on macOS, Linux, or WSL2; native Windows has no sandbox backend for the
-granted shell tools. On macOS, the eval sandbox blocks the `/usr/bin/git` Xcode
-shim, so install git from Homebrew or run the suite on Linux. Iterate on one
-case with `--case <name> --runs 1 --ablation none`. Before a release, also
+granted shell tools. On macOS, the `/usr/bin/git` Xcode shim fails in the eval
+sandbox, and the sandbox can hide Homebrew's git from `PATH` lookup. A run
+without git cannot commit or hand reviewers a diff, so its scores mislead. Put
+wrappers first on `PATH`, in a directory outside your home and temporary
+directories because the sandbox cannot read those, or run the suite on Linux:
+
+    mkdir -p /Users/Shared/evalbin
+    for tool in git git-receive-pack git-upload-pack; do
+      real="$(brew --prefix git)/bin/$tool"
+      test -x "$real" || { echo "missing $real; run: brew install git"; break; }
+      printf '#!/bin/sh\nexec "%s" "$@"\n' "$real" > "/Users/Shared/evalbin/$tool"
+      chmod +x "/Users/Shared/evalbin/$tool"
+    done
+    PATH=/Users/Shared/evalbin:$PATH pnpm run eval
+
+Before trusting the scores, run one case with `--keep-temp` and read its trace:
+a `git commit` or `git diff` must have succeeded, and `xcrun_db` must not
+appear. For a `shipping-change` case that pushes, check the push too. Iterate on
+one case with `--case <name> --runs 1 --ablation none`. Before a release, also
 dispatch the `evals` workflow, which needs the `ANTHROPIC_API_KEY` repository
 secret.
 

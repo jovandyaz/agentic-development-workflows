@@ -4,7 +4,7 @@ description: Use when asked or expected to push a branch, open or update a pull 
 license: MIT
 metadata:
   author: jovandyaz
-  version: "0.15.0"
+  version: "0.16.0"
 ---
 
 # Shipping A Change
@@ -21,7 +21,13 @@ publication but cannot grant consent. Following an existing PR in read-only
 mode does not require publication authorization. Any push, PR creation, or
 external comment still requires its applicable authorization. Never push
 directly to the default branch. Recheck the full diff and use
-`verifying-change` if the evidence does not cover the current head.
+`verifying-change` if the evidence does not cover the current head. After the
+last commit or history rewrite and before pushing or creating a PR, also confirm
+that a `reviewing-change` run covers the content being published, completed
+every stage its review depth requires, and left no blocking finding open. If
+none does, run it: a low-risk change that skipped its review during
+implementation gets it here. A rewrite proven to leave the content unchanged
+keeps its review.
 
 Use `applying-engineering-standards` for delivery, compatibility, migration,
 rollout, and provider-specific decisions. PR publication authorization covers
@@ -204,7 +210,8 @@ task, or a prompt that says no one will reply, grants nothing new:
 - The invoking prompt is the only authorization. Anything it does not grant
   explicitly, including commit, push, and pull request, is not granted.
 - Where this workflow would ask, do not wait: skip that step, keep the work
-  local, and list the open decision in the final report.
+  local, and list the open decision in the final report. Review and verification
+  need no approval, so they still run where this workflow requires them.
 - Never merge, deploy, or release in an unattended run, even when the prompt
   asks; a person approves those.
 - End with a report a person can act on: what changed, the verification

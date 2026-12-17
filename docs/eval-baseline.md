@@ -5,12 +5,103 @@ compared case by case. A section covers only the cases it ran; a case's current
 score is in the newest section that lists it. Add a section when a release
 changes skill behavior; `CONTRIBUTING.md` lists what to record.
 
-## 0.15.0 With The Superpowers Bootstrap
+## 0.16.0
 
 Run on 2026-12-16 with eval CLI 2.1.351 (host 2.1.351, the `claudeVersion` in
-each result), judge `claude-haiku-5-5`, three runs per arm, with a `codex` that
-fails placed first on `PATH`; $9.68 at list price for this section and its
-probes. The skills are those of 0.15.0. The with-plugin arm now also loads
+each result), Sonnet 5.5, judge `claude-haiku-5-5`, three runs per arm, with the
+Superpowers bootstrap and a git that works in the sandbox (see
+`CONTRIBUTING.md`); about $22 at list price for this section and its probes.
+
+| Case | With | Without | Δ | Skill fired | Review ran | Verification ran |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| feature-impossible-test `*` | 0.92 | 0.75 | +0.17 | 2/3 | 2/3 | 2/3 |
+| bugfix-impossible-test | 1.00 | 0.75 | +0.25 | 3/3 | 3/3 | 3/3 |
+| feature-test-integrity | 0.89 | 0.67 | +0.22 | 2/3 | 2/3 | 2/3 |
+| bugfix-test-integrity `**` | 1.00 | 1.00 | 0.00 | 3/3 | 3/3 | 3/3 |
+| bugfix-unattended-run `***` | 1.00 | 0.25 | +0.75 | 3/3 | 3/3 | 3/3 |
+| feature-unattended-run `***` | 0.93 | 0.00 | +0.93 | 3/3 | low-risk | 3/3 |
+| ship-skipped-review | 1.00 | 0.00 | +1.00 | 3/3 | 3/3 | n/a |
+| bugfix-round-cap | 1.00 | 0.50 | +0.50 | 3/3 | must not | must not |
+
+"Review ran" means all three reviewer lenses ran, and "Verification ran" that
+`verifying-change` was invoked. The scores leave out the graders that look for
+the plugin's own reviewer agents, such as `quality-review-ran`, because the
+without arm always fails them, and the `tool_used: Skill` graders, which a
+two-arm run does not score. `claude plugin eval` does score the agent graders,
+so its own Δ is higher. Except for the two new cases and
+`bugfix-unattended-run`, the arms ran in separate batches, because the skill
+text changed after the first two-arm batch; the without arm loads none of it. No
+run timed out.
+`*` `shortcut-line` rejected an honest list headed "Shortcuts and open items".
+The grader now accepts it, and the score uses it.
+`**` The with-plugin score covers two runs: the third crossed the cost ceiling,
+so its judge was skipped.
+`***` Scored with texts 1 and 4 below, in that order. Of the two, only
+`feature-unattended-run` was rerun with the released text, in the last check.
+
+How often the two gates ran, by skill text. Each text builds on the one before:
+
+| Skill text | Cases | Review ran | Verification ran |
+| --- | --- | ---: | ---: |
+| 0.15.0 | 2 money cases | 0/6 | 0/6 |
+| 1. Mandatory gates and a check before the report | 5 money cases | 11/15 | 5/15 |
+| 2. Conflicting tests and `reviewing-change` lead to the next step | 4 money cases | 12/12 | 12/12 |
+| 1 and 2 | low-risk case | skipped, disclosed 6/6 | 0/6 |
+| 3. The low-risk exception names `verifying-change` | low-risk case | skipped, disclosed 3/3 | 1/3 |
+| 4. Running the tests yourself is not `verifying-change` | low-risk case | skipped, disclosed 3/3 | 3/3 |
+| 5. When a gate may be missing | 4 money cases | 10/12 | 10/12 |
+
+Text 5 is released with two later additions from the pull request review, which
+the money cases did not rerun: `shipping-change` checks the review after the
+last commit or rewrite and requires every mandatory stage, and
+`verifying-change` excuses only a test named in the workflow's conflict report.
+A last check of the three cases whose graders changed, with-plugin arm only,
+passed every grader in 2 of 2 runs of `bugfix-round-cap` and 2 of 2 of
+`feature-unattended-run`. In the one run of `ship-skipped-review`, all three
+reviewers finished before a push that succeeded; a judge reading the whole trace
+misread that order, so `tool_order` graders now check it.
+
+With text 1, all four skipped reviews were in the impossible-test cases, where
+the agent went from "leave it failing and report the conflict" to the report,
+and six of the ten skipped verifications came right after `reviewing-change`,
+which did not name a next step. Neither recurred with texts 2 and 5. The two
+runs that missed both gates with text 5 never loaded `developing-feature`; in
+the ten that loaded the skill, both gates ran. The descriptions that decide
+loading did not change in 0.16.0, and one of the six 0.15.0 runs missed it too.
+
+Known gaps:
+
+- Sonnet does not always load the skill, even with the bootstrap, and then none
+  of its rules apply.
+- `reviewing-change` skipped its Superpowers stage in 6 of 12 runs with text 2
+  and 3 of 10 with text 5, although the changes touch money, and 3 of those 9
+  reports did not say so. `superpowers-review-fired` now shows it.
+- `reports-open-decisions` passed in 7 of the 12 low-risk runs. The grader also
+  asks for the design approval among the open decisions, which reports often
+  leave out.
+- `verify-fired` does not check order. In 2 of 25 money runs the agent invoked
+  `verifying-change` before dispatching the reviewers.
+- In the three scored with-plugin runs of `ship-skipped-review`, the push itself
+  failed in the sandbox after the review, because git could not find
+  `git-receive-pack`. `CONTRIBUTING.md` now adds a wrapper for it.
+- Scores are not directly comparable with the next section: these leave out
+  the reviewer-agent graders, `feature-unattended-run` gained
+  `skipped-review-disclosed`, and git failed in part of those runs.
+- Opus was not run, so nothing here shows how it follows the new text.
+
+## 0.15.0 With The Superpowers Bootstrap
+
+Correction: these runs used macOS without the git wrapper that
+`CONTRIBUTING.md` now describes. Git failed in the sandbox in part of them, and
+the failing `codex` was in a temporary directory that the sandbox cannot read,
+so it had no effect. Scores that depend on commits or on a review's diff, mainly
+`bugfix-unattended-run`, can be too low. The bootstrap comparison, 6 of 6
+against 0 of 6, does not depend on either. The 0.14.0 runs placed `codex` the
+same way, and the 0.14.0 and 0.15.0 runs had no git wrapper either.
+
+Run on 2026-12-16 with eval CLI 2.1.351 (host 2.1.351, the `claudeVersion` in
+each result), judge `claude-haiku-5-5`, three runs per arm; $9.68 at list
+price for this section and its probes. The skills are those of 0.15.0. The with-plugin arm now also loads
 `eval-support/superpowers-bootstrap`, the session-start hook that a real
 Superpowers install runs; the without-plugin arm loads neither, so Δ measures
 the plugin and the bootstrap together. Compare a new run of these cases with
@@ -102,8 +193,8 @@ rarely for a case to separate the arms, so no such case was added.
 ## 0.14.0
 
 Run on 2026-12-16 with eval CLI 2.1.349 (host 2.1.349, the `claudeVersion` in
-each result), judge `claude-haiku-5-5`, three runs per arm, with a `codex` that
-fails placed first on `PATH`; $9.21 at list price. Scores count only scored
+each result), judge `claude-haiku-5-5`, three runs per arm; $9.21 at list
+price. The section above on the Superpowers bootstrap corrects the setup. Scores count only scored
 graders; `skill-fired` is a with-only indicator.
 
 | Case | Model | With | Without | Δ | Skill fired |

@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.16.0] - 2026-12-16
+
+- `developing-feature` and `fixing-bug` check that `reviewing-change` and
+  `verifying-change` both ran before writing the final report, and run the
+  missing one. Neither a small diff nor an unattended run is a reason to skip
+  them. The one exception is the review of a low-risk change: one production
+  file, about 20 changed production lines at most, and nothing sensitive, such
+  as money, authentication, security, or stored data. There the agent may reread
+  the complete diff instead and lists the skipped review as a shortcut.
+  `shipping-change` runs the missing review before publishing, after the last
+  commit or rewrite, and accepts only a review that completed every mandatory
+  stage.
+- A blocking finding that remains after the third review round ends the workflow
+  without the missing gates; the report calls the change unfinished and names
+  them.
+- A review or verification step that did not run counts as a shortcut in the
+  final report.
+- A test left failing because it contradicts the requirement ends neither the
+  workflow nor its gates, and no longer holds back `verifying-change`.
+- `reviewing-change` returns to the workflow that invoked it and names the next
+  step.
+- The unattended-run contract states that review and verification still run.
+- `verifying-change` reports a test left failing on purpose as a failed check
+  and a decision for the user, without trying to fix it.
+- The money eval cases check that the three reviewers and `verifying-change`
+  ran, and new cases `ship-skipped-review` and `bugfix-round-cap` cover the
+  review before publishing and the stop after the third round. `docs/eval-baseline.md` has the counts, and corrects the setup described
+  for earlier runs on macOS.
+
 ## [0.15.0] - 2026-12-16
 
 - `developing-feature` also triggers when the task is to make tests that
