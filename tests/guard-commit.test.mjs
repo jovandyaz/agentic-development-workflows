@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -72,13 +72,39 @@ test("a trailer kept in a message file is blocked wherever git reads it from", (
     "git commit -F - < msg.txt",
     "cat msg.txt | git commit -F -",
     "printf 'fix: x\\n\\nCo-authored-by: C <c@x>\\n' | git commit -F -",
+    "git commit -F /dev/stdin < msg.txt",
+    "cat msg.txt | git commit --file=/dev/stdin",
+    "printf 'fix: x\\n\\nCo-authored-by: C <c@x>\\n' | git commit -F /dev/stdin",
+    "cat msg.txt | git commit -F /dev/fd/0",
+    "git commit -F /proc/self/fd/0 < msg.txt",
+    "cat msg.txt | git commit -F /dev//stdin",
+    "cat msg.txt | git commit -F /dev/../dev/stdin",
+    "cat msg.txt | git commit -t /dev/stdin",
+    "cat < msg.txt | git commit -F -",
+    "tee copy.txt < msg.txt | git commit -F -",
+    "cat<msg.txt | git commit -F -",
+    "cat msg.txt < clean.txt | git commit -F -",
+    "cat clean.txt - < msg.txt | git commit -F -",
+    "cat msg.txt 2>/dev/null | git commit -F -",
+    "cat 'msg.txt' | git commit -F - 2>&1",
+    "cat <<'EOF' | git commit -F -\nfix: x\n\nCo-authored-by: C <c@x>\nEOF",
+    "cat <<'EOF' | git commit -F - && git status\nfix: x\n\nCo-authored-by: C <c@x>\nEOF",
+    "cat <<'EOF' | git commit -F - 2>&1 | tail -3\nfix: x\n\nCo-authored-by: C <c@x>\nEOF",
+    "git commit -F - <<'EOF' && git status\nfix: x\n\nCo-authored-by: C <c@x>\nEOF",
+    "cat > new.txt <<'EOF' && git commit -F new.txt\nfix: x\n\nCo-authored-by: C <c@x>\nEOF",
+    "cat <<\\EOF | git commit -F -\nfix: x\n\nCo-authored-by: C <c@x>\nEOF",
+    "cat <<'END MSG' | git commit -F -\nfix: x\n\nCo-authored-by: C <c@x>\nEND MSG",
+    "cat <<'EOF' |\nfix: x\n\nCo-authored-by: C <c@x>\nEOF\ngit commit -F -",
+    "cat msg.txt |\n  git commit -F -",
+    "cat msg.txt |& git commit -F -",
+    "cat msg.txt | git commit -F - <&0",
     "git -c commit.template=msg.txt commit",
     "cat > new.txt <<'EOF'\nfix: x\n\nCo-authored-by: Codex <c@x>\nEOF\ngit commit -F new.txt",
     "printf 'fix: x\\n\\nCo-authored-by: C <c@x>\\n' > new.txt && git commit -F new.txt",
     "printf 'fix: x\\n\\nCo-authored-by: C <c@x>\\n' | tee new.txt >/dev/null; git commit -F new.txt",
     "cat > clean.txt <<'EOF'\nfix: x\n\nCo-authored-by: Codex <c@x>\nEOF\ngit commit -F clean.txt",
   ]) {
-    assert.ok(blockedCommit(command, cwd), command);
+    assert.match(blockedCommit(command, cwd) ?? "", /may not carry/, command);
   }
 });
 
@@ -89,6 +115,16 @@ test("a message file the guard cannot locate stops the commit instead of passing
   assert.match(blockedCommit("git commit -F missing.txt", cwd), /cannot read the commit message file/);
 });
 
+test("a message source the guard cannot read as a file stops the commit", (t) => {
+  const cwd = directory(t);
+  for (const command of ["git commit -F /dev/fd/3 3< msg.txt", "git commit -F /proc/self/fd/3 3< msg.txt", "git commit -F - 3< msg.txt <&3", "git commit -F - < <(cat msg.txt)", "git commit -F repo"]) {
+    assert.match(blockedCommit(command, cwd) ?? "", /cannot read the commit message file/, command);
+  }
+  if (process.platform === "win32") return;
+  execFileSync("mkfifo", [join(cwd, "pipe")]);
+  assert.match(blockedCommit("cat msg.txt > pipe & git commit -F pipe", cwd) ?? "", /cannot read the commit message file/);
+});
+
 test("clean commits and commands that only inspect trailers are allowed", (t) => {
   const cwd = directory(t);
   for (const command of [
@@ -97,6 +133,25 @@ test("clean commits and commands that only inspect trailers are allowed", (t) =>
     "git commit -F clean.txt",
     "cat > new.txt <<'EOF'\nfix: x\nEOF\ngit commit -F new.txt",
     "printf 'fix: x\\n' > new.txt && git commit -F new.txt",
+    "printf 'fix: x\\n' | git commit -F /dev/stdin",
+    "git commit -F /dev/stdin < clean.txt",
+    "cat < clean.txt | git commit -F -",
+    "cat clean.txt 2>/dev/null | git commit -F -",
+    "cat clean.txt 2>&1 | git commit -F -",
+    "cat <<'EOF' | git commit -F -\nfix: x\nEOF",
+    "cat <<< 'fix: x' | git commit -F -",
+    "git commit -F - <<< 'fix: x y'\necho 'Co-authored-by: C'",
+    "cat <<'EOF' | git commit -F - && git status\nfix: x\nEOF",
+    "cat /dev/stdin < clean.txt | git commit -F -",
+    "git commit -F clean.txt>/dev/null",
+    "git commit -F clean.txt 2>&1 | tail -3",
+    "sed '/^Co-authored-by/d' < msg.txt | git commit -F -",
+    "git -c commit.template=/dev/null commit -m 'fix: x'",
+    "git commit -t /dev/null -m 'fix: x'",
+    "git commit -t /dev/./null -m 'fix: x'",
+    "cat clean.txt | git commit -F - <&0",
+    "cat clean.txt |\n  git commit -F -",
+    "cat msg.txt\n\ngit commit -F clean.txt",
     "node --test 2>&1 | tail -5 &",
     "git commit -m 'fix: x' >/dev/null 2>&1",
     "test -f ${TMPDIR}/x && git commit -m 'fix: x'",
