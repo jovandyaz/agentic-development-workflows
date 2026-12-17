@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.0] - 2026-12-16
+
+- `developing-feature` also triggers when the task is to make tests that
+  already specify new behavior pass. With those tests on the branch, Opus
+  skipped the skill in every eval run under the 0.14.0 description and loaded
+  it in some runs under the new one; `docs/eval-baseline.md` has the counts.
+
 ## [0.14.0] - 2026-12-16
 
 - `developing-feature` and `fixing-bug` never make code pass a test by

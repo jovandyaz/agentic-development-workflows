@@ -68,6 +68,13 @@ test("descriptions name the situations a user asks about, not the skill's own ga
   const quality = description("assessing-code-quality");
   assert.doesNotMatch(quality, /changed code/);
   assert.match(quality, /split, extract, or refactor/);
+  const feature = description("developing-feature");
+  assert.match(
+    feature,
+    /^Use when (?:[^,.]+, )*making tests that already specify new behavior pass[,.]/,
+    "without it, a feature whose tests are already on the branch never loads the skill",
+  );
+  assert.doesNotMatch(feature, /\b(?:not|never)\b|n't/i, "a trigger must not be negated");
 });
 
 test("reviewing-change runs assessing-code-quality before every other review lens", () => {
@@ -482,7 +489,7 @@ test("all published versions stay synchronized", () => {
       "utf8",
     ),
   ).version;
-  assert.equal(packageVersion, "0.14.0");
+  assert.equal(packageVersion, "0.15.0");
   assert.equal(marketplaceVersion, packageVersion);
   assert.equal(pluginVersion, packageVersion);
   for (const name of [
