@@ -37,8 +37,8 @@ const REASON =
   "a commit may not carry Co-authored-by, Claude-Session, or other agent attribution, even when the user asks for it. " +
   "Commit without the trailer and name the omitted trailer in your report; to remove one, write the cleaned message to a file and commit with -F";
 const INCOMPLETE =
-  "the command is too complex for the guard to check and names an attribution trailer. " +
-  "Write the message without it to a file and commit with -F in a separate, simpler command";
+  "the command is too complex for the guard to check its commit message. " +
+  "Write the message to a file and commit with -F in a separate, simpler command";
 const unreadable = (source) =>
   `the guard cannot read the commit message file ${/[\0\x01]/.test(source) ? "named by a command substitution" : source}. Write the message to a literal path before the commit and commit with -F <path>`;
 
@@ -422,26 +422,28 @@ function fileTaint(path, { scope, substitutions }, bases = []) {
   const written = candidates.filter((candidate) => files.has(candidate));
   const onDisk = candidates.filter((candidate) => !files.get(candidate)?.replaced && existsSync(candidate));
   if (written.length + onDisk.length === 0) return unreadable(path);
-  return worst([...written.map((candidate) => files.get(candidate).taint), ...onDisk.map((candidate) => diskTaint(candidate, state.disk))]);
+  return worst([...written.map((candidate) => files.get(candidate).taint), ...onDisk.map((candidate) => once(state.disk, candidate, diskTaint))]);
 }
 
-function diskTaint(path, cache) {
-  if (!cache.has(path)) cache.set(path, TRAILER.test(readCapped(path)) ? REASON : null);
+function once(cache, path, read) {
+  if (!cache.has(path)) cache.set(path, read(path));
   return cache.get(path);
 }
+
+const diskTaint = (path) => (TRAILER.test(readCapped(path)) ? REASON : null);
 
 // zsh sends the output to the pipe as well as to the file, where bash sends it only to the file.
 function writeOutputs(outputs, printed, scope, piped) {
   for (const { word, stdout, appends } of outputs) writeFile(unquote(word), stdout ? printed : null, appends, scope);
   const last = outputs.filter(({ stdout }) => stdout).at(-1);
-  return !last || piped || mayReachStdout(unquote(last.word), scope.directory) ? printed : null;
+  return !last || piped || mayReachStdout(unquote(last.word), scope) ? printed : null;
 }
 
-function mayReachStdout(path, directory) {
+function mayReachStdout(path, { directory, state }) {
   const expanded = expand(path, directory);
   if (expanded === null || /[*?[]/.test(expanded) || (directory === null && !isAbsolute(expanded))) return true;
   const target = posix.normalize(isAbsolute(expanded) ? expanded : resolve(directory, expanded));
-  return target !== "/dev/null" && (/^\/(?:dev|proc)\//.test(target) || isSymbolicLink(target));
+  return target !== "/dev/null" && (/^\/(?:dev|proc)\//.test(target) || once(state.links, target, isSymbolicLink));
 }
 
 function isSymbolicLink(path) {
@@ -452,7 +454,7 @@ function isSymbolicLink(path) {
   }
 }
 
-function writeFile(path, taint, appends, { directory, files, conditional }) {
+function writeFile(path, taint, appends, { directory, files, conditional, state }) {
   const expanded = expand(path, directory);
   if (expanded === null || (directory === null && !isAbsolute(expanded))) return;
   const target = directory === null ? expanded : resolve(directory, expanded);
@@ -460,7 +462,7 @@ function writeFile(path, taint, appends, { directory, files, conditional }) {
   const before = files.get(target);
   files.set(target, {
     taint: mayKeepContent ? worst([before?.taint ?? null, taint]) : taint,
-    replaced: (!mayKeepContent && isWritable(target)) || (before?.replaced ?? false),
+    replaced: (!mayKeepContent && once(state.writable, target, isWritable)) || (before?.replaced ?? false),
   });
 }
 
@@ -635,11 +637,11 @@ function runGit(command, start, inputBecomesArguments) {
 
 export function blockedCommit(command, cwd) {
   if (!command.replace(/\\\n|[\\'"]/g, "").includes("git")) return null;
-  const state = { reason: null, sawGit: false, budget: command.length + NESTED_SHELL_BUDGET, disk: new Map() };
+  const state = { reason: null, sawGit: false, budget: command.length + NESTED_SHELL_BUDGET, disk: new Map(), links: new Map(), writable: new Map() };
   try {
     evaluate(parse(command), { directory: cwd, variables: Object.create(null), files: new Map(), stdin: null, conditional: false, state });
   } catch {
-    return state.reason ?? (GIT_AND_COMMIT.every((word) => word.test(command)) && TRAILER.test(command) ? INCOMPLETE : null);
+    return state.reason ?? (GIT_AND_COMMIT.every((word) => word.test(command)) ? INCOMPLETE : null);
   }
   return state.reason ?? (!state.sawGit && RAW_COMMIT.test(command) && TRAILER.test(command) ? REASON : null);
 }

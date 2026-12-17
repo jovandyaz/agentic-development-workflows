@@ -351,7 +351,9 @@ test("many independent shells do not count as nesting", (t) => {
   const shells = "bash -c :\n".repeat(5000);
   assert.equal(blockedCommit(`${shells}git commit -m 'fix: x'\necho 'Co-authored-by: C <c@x>'`, cwd), null);
   const nested = `${'eval "$('.repeat(30)}echo hi${')"'.repeat(30)}`;
-  assert.match(blockedCommit(`${nested}; git commit -m 'Co-authored-by: C <c@x>'`, cwd) ?? "", /too complex/);
+  assert.match(blockedCommit(`${nested}; git commit -F msg.txt`, cwd) ?? "", /too complex/);
+  assert.match(blockedCommit(`echo x${" | cat".repeat(20000)} | bash; git commit -F msg.txt`, cwd) ?? "", /too complex|may not carry/);
+  assert.equal(blockedCommit(nested, cwd), null);
 });
 
 test("large and deeply nested commands are checked in linear time", (t) => {

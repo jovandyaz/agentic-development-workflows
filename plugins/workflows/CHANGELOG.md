@@ -4,6 +4,8 @@
 
 - The commit guard checks a script that `cat`, `echo`, `printf`, or `tee` pipes
   into a shell, such as `cat <<'EOF' | bash`, as it does for a heredoc.
+- The commit guard blocks a commit inside a command that is too complex to
+  check, instead of letting it through.
 - The push guard no longer counts `.push(` on an array declared with `let`,
   `var`, or `new Array()`, or with nested arrays, as long as the program assigns
   only arrays to it.
