@@ -358,7 +358,7 @@ function evaluate(list, scope) {
     const inner = feedsNext ? fork(scope) : scope;
     const { conditional } = inner;
     inner.conditional ||= node.separator === "||" || (node.separator === "&&" && isTest(list[index - 1]));
-    previous = (node.list ? evaluateGroup : evaluateCommand)(node, inner, isPipe(node.separator) ? previous : scope.stdin, feedsNext);
+    previous = (node.list ? evaluateGroup : evaluateCommand)(node, inner, isPipe(node.separator) ? previous : scope.stdin, feedsNext, () => pipedText(list, index));
     inner.conditional = conditional;
     if (!feedsNext) printed.add(previous);
   }
@@ -377,8 +377,8 @@ function evaluateGroup({ kind, list, tail }, scope, stdin, piped) {
   return redirected ? writeOutputs(redirected.outputs, printed, scope, piped) : printed;
 }
 
-function evaluateCommand(segment, scope, stdin, piped) {
-  const command = expandCommand(segment, scope, stdin);
+function evaluateCommand(segment, scope, stdin, piped, readPipe) {
+  const command = { ...expandCommand(segment, scope, stdin), readPipe };
   return writeOutputs(command.outputs, runCommand(command), scope, piped);
 }
 
@@ -560,11 +560,31 @@ function parseScript(script, state) {
   return parse(script);
 }
 
-function runShell({ segment, scope, stdin, redirected }, name) {
-  // The inner shell sees the substitutions written out, so its script comes from the source text.
+// The inner shell sees the substitutions written out, so its script comes from the source text.
+function sourceOf(segment) {
   const { command, inputs } = splitRedirections({ shell: segment.text, bodies: [] });
   const words = rawWords(command).map(unquote);
-  const args = words.slice(findProgram(words).start);
+  const { name, start } = findProgram(words);
+  const texts = [...segment.bodies.map(({ text }) => text), ...inputs.filter(({ operator }) => operator === "<<<").map(({ word }) => unquote(word))];
+  return { name, args: words.slice(start), texts };
+}
+
+const pipedText = (list, index) => (isPipe(list[index].separator) && index > 0 ? printedText(list, index - 1) : "");
+
+// Covers only programs that print text the command itself shows; any other prints something the guard cannot know.
+function printedText(list, index) {
+  const node = list[index];
+  if (node.list) return node.list.map((_, child) => printedText(node.list, child)).join("\n");
+  const { name, args, texts } = sourceOf(node);
+  if (name === "echo" || name === "printf") return args.join(name === "echo" ? " " : "\n").replaceAll("\\n", "\n");
+  return name === "cat" || name === "tee" ? [pipedText(list, index), ...texts].join("\n") : "";
+}
+
+const runsStdin = (args) =>
+  args.some((arg) => /^-[a-z]*s[a-z]*$/.test(arg)) || args.every((arg, index) => /^[-+]/.test(arg) || /^[-+][a-z]*o$/i.test(args[index - 1] ?? ""));
+
+function runShell({ segment, scope, stdin, redirected, readPipe }, name) {
+  const { args, texts } = sourceOf(segment);
   if (name === "eval") {
     const { stdin: outerStdin } = scope;
     scope.stdin = stdin;
@@ -574,8 +594,8 @@ function runShell({ segment, scope, stdin, redirected }, name) {
   }
   const flag = args.findIndex((arg) => /^-[a-z]*c[a-z]*$/.test(arg));
   if (flag >= 0) return evaluate(parseScript(args.slice(flag + 1).find((arg) => !/^[-+]/.test(arg)) ?? "", scope.state), { ...fork(scope), stdin });
-  if (!redirected) return null;
-  const script = [...segment.bodies.map(({ text }) => text), ...inputs.filter(({ operator }) => operator === "<<<").map(({ word }) => unquote(word))].join("\n");
+  const script = [runsStdin(args) ? readPipe() : "", ...texts].join("\n");
+  if (!redirected && !script.trim()) return null;
   return evaluate(parseScript(script, scope.state), { ...fork(scope), stdin: null });
 }
 

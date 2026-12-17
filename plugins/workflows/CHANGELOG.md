@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.17.1] - 2026-12-17
+
+- The commit guard checks a script that `cat`, `echo`, `printf`, or `tee` pipes
+  into a shell, such as `cat <<'EOF' | bash`, as it does for a heredoc.
+- The push guard no longer counts `.push(` on an array declared with `let`,
+  `var`, or `new Array()`, or with nested arrays, as long as the program assigns
+  only arrays to it.
+
 ## [0.17.0] - 2026-12-17
 
 - The commit guard follows a trailer through the shell instead of matching

@@ -209,6 +209,13 @@ test("a trailer that reaches the message through the shell is blocked", (t) => {
     `MSG='${body}'\nif ! out=$(git commit -m "$MSG" 2>&1); then echo "$out"; fi`,
     `bash <<'EOF'\nset -e\nMSG='${body}'\nprintf '%s' "$MSG" | ${commit}\nEOF`,
     "[ -f msg.txt ] || echo 'fix: x' > msg.txt; git commit -F msg.txt",
+    // A script piped into a shell.
+    "cat <<'EOF' | bash\ngit commit -F msg.txt\nEOF",
+    "cat <<'EOF' | tee run.sh | bash -s\ngit commit -F msg.txt\nEOF",
+    "cat <<'EOF' | bash -euo pipefail\ngit commit -F msg.txt\nEOF",
+    "echo 'git commit -F msg.txt' | sh",
+    "printf '%s\\n' 'cd .' 'git commit -F msg.txt' | bash",
+    "{ echo 'cd .'; echo 'git commit -F msg.txt'; } | bash",
     // A commit behind a wrapper the guard does not know.
     `cd "$(git rev-parse --show-toplevel)" && env -u GIT_DIR git commit -m x -m 'Co-authored-by: C <c@x>'`,
     "B=$(git branch --show-current); coproc git commit -m x -m 'Co-authored-by: C <c@x>'",
@@ -279,6 +286,9 @@ test("a clean message that reaches the commit through the shell is allowed", (t)
   const cwd = directory(t);
   const commit = "git commit -F -";
   for (const command of [
+    "cat <<'EOF' | bash\ngit commit -F clean.txt\nEOF",
+    "echo 'git commit -F msg.txt' | bash check.sh",
+    "echo 'git commit -F msg.txt' | cat",
     'git commit -m "$(cat clean.txt)"',
     'git commit -m "$(sed \'/^Co-authored-by/d\' msg.txt)"',
     'git commit -m "$(cat msg.txt | sed \'/^Co-authored-by/d\')"',
