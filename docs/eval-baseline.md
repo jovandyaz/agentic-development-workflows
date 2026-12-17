@@ -505,3 +505,35 @@ does not say which of them costs what. The pipeline stays until a harder case
 separates them. Pass a variant plugin as a path (`./workflows`):
 `claude plugin eval workflows` resolves the installed plugin of that name before
 a directory.
+
+## What Each Review Lens Found In Past Sessions
+
+On 2026-12-17 we read the logs of 14 past sessions in two private repositories:
+73 review rounds in which all four lenses of `reviewing-change` ran. Cost is the
+logged token use at list price, not what was paid. Time is the median per run.
+
+| Lens | Cost | Time | Confirmed blockers no other lens reported |
+| --- | ---: | ---: | --- |
+| Superpowers review (stage 2) | $81 (39%) | 128 s | 5: 4 in code, 1 in docs |
+| Spec | $49 (23%) | 52 s | About 8, mostly in code |
+| Quality | $42 (20%) | 61 s | Not comparable: it runs first, and its findings were sometimes fixed before the others ran |
+| Standards | $37 (18%) | 41 s | About 6, mostly in docs |
+
+Stage 2 costs the most and stays, because it found blockers that every other
+lens missed. The existing skip at Low review depth does not change. Three more
+ways to run fewer lenses save too little to justify a new rule:
+
+- Skip stage 2 when a Superpowers final review of the same branch ended within
+  about 20 minutes before: 3 of the 73 rounds, or about $3 at the average cost
+  of stage 2.
+- Run fewer lenses after a docs-only fix: 2 of the 28 repeat rounds were
+  docs-only and cost about $0.06 together, on the smallest model. In one of
+  them, stage 2 found a blocker no other lens reported.
+- Run only stage 2 on fixes made after a round with no blocker: about $7 of
+  $208, across 11 rounds. The workflows already leave non-blocking findings to
+  the user.
+
+This is not a controlled comparison. It covers two repositories and mixed
+models, "confirmed" means the coordinating session accepted the finding, and one
+reader judged the overlap between lenses. It cannot show defects that every lens
+missed.
