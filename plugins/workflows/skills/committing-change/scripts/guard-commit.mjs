@@ -84,6 +84,7 @@ const MAX_ARITHMETIC = 500;
 // Each nested shell is evaluated again from its source, so the work triples per level.
 const NESTED_SHELL_BUDGET = 1_000_000;
 const SHELL_COST = 100;
+const MAX_PRINTED = 100_000;
 // No shell word can hold \0 or \x01, so these placeholders never collide with real text.
 const SUBSTITUTION = /\0(\d+)\0/g;
 // A message that is one substitution stands for a message file; `v$(cat VERSION)` only quotes a fragment.
@@ -574,10 +575,23 @@ const pipedText = (list, index) => (isPipe(list[index].separator) && index > 0 ?
 // Covers only programs that print text the command itself shows; any other prints something the guard cannot know.
 function printedText(list, index) {
   const node = list[index];
-  if (node.list) return node.list.map((_, child) => printedText(node.list, child)).join("\n");
+  if (node.list) return node.list.map((_, child) => (isPipe(node.list[child + 1]?.separator) ? "" : printedText(node.list, child))).join("\n");
   const { name, args, texts } = sourceOf(node);
-  if (name === "echo" || name === "printf") return args.join(name === "echo" ? " " : "\n").replaceAll("\\n", "\n");
+  if (name === "echo") return args.join(" ").replaceAll("\\n", "\n");
+  if (name === "printf") return formatted(args[0] === "--" ? args.slice(1) : args);
   return name === "cat" || name === "tee" ? [pipedText(list, index), ...texts].join("\n") : "";
+}
+
+// Like printf, repeats the format until every argument is used.
+function formatted([format = "", ...values]) {
+  let text = "";
+  let used = 0;
+  do {
+    const before = used;
+    text += format.replace(/%(?:%|[-+ #0-9.]*[a-zA-Z])/g, (directive) => (directive === "%%" ? "%" : (values[used++] ?? "")));
+    if (used === before) break;
+  } while (used < values.length && text.length < MAX_PRINTED);
+  return text.replaceAll("\\n", "\n");
 }
 
 const runsStdin = (args) =>
@@ -596,7 +610,7 @@ function runShell({ segment, scope, stdin, redirected, readPipe }, name) {
   if (flag >= 0) return evaluate(parseScript(args.slice(flag + 1).find((arg) => !/^[-+]/.test(arg)) ?? "", scope.state), { ...fork(scope), stdin });
   const script = [runsStdin(args) ? readPipe() : "", ...texts].join("\n");
   if (!redirected && !script.trim()) return null;
-  return evaluate(parseScript(script, scope.state), { ...fork(scope), stdin: null });
+  return evaluate(parseScript(script, scope.state), { ...fork(scope), stdin: onlyTrailer(stdin) });
 }
 
 function runGit(command, start, inputBecomesArguments) {

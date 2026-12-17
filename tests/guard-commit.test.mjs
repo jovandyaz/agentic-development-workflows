@@ -216,6 +216,10 @@ test("a trailer that reaches the message through the shell is blocked", (t) => {
     "echo 'git commit -F msg.txt' | sh",
     "printf '%s\\n' 'cd .' 'git commit -F msg.txt' | bash",
     "{ echo 'cd .'; echo 'git commit -F msg.txt'; } | bash",
+    "printf 'git commit -F %s\\n' msg.txt | bash",
+    "printf -- '%s %s\\n' cd . git 'commit -F msg.txt' | bash",
+    `cat <<'EOF' | bash\n${commit}\n${body}\nEOF`,
+    `bash <<'EOF'\n${commit}\n${body}\nEOF`,
     // A commit behind a wrapper the guard does not know.
     `cd "$(git rev-parse --show-toplevel)" && env -u GIT_DIR git commit -m x -m 'Co-authored-by: C <c@x>'`,
     "B=$(git branch --show-current); coproc git commit -m x -m 'Co-authored-by: C <c@x>'",
@@ -289,6 +293,7 @@ test("a clean message that reaches the commit through the shell is allowed", (t)
     "cat <<'EOF' | bash\ngit commit -F clean.txt\nEOF",
     "echo 'git commit -F msg.txt' | bash check.sh",
     "echo 'git commit -F msg.txt' | cat",
+    "printf 'git commit -F %s\\n' clean.txt | bash",
     'git commit -m "$(cat clean.txt)"',
     'git commit -m "$(sed \'/^Co-authored-by/d\' msg.txt)"',
     'git commit -m "$(cat msg.txt | sed \'/^Co-authored-by/d\')"',
@@ -360,6 +365,8 @@ test("large and deeply nested commands are checked in linear time", (t) => {
     [`git commit -F - <<'EOF'\n${"x (y) 'z'\n".repeat(40000)}Co-authored-by: C <c@x>\nEOF`, /may not carry/],
     [`echo ${"git ".repeat(50000)}\ngit commit -F msg.txt`, /may not carry/],
     [`git commit -m x -m 'Co-authored-by: C <c@x>'; ${'eval "$('.repeat(23)}echo hi${')"'.repeat(23)}`, /may not carry/],
+    [`${"{ ".repeat(60)}echo hi${" | cat; }".repeat(60)} | bash; git commit -F msg.txt`, /may not carry/],
+    [`printf '%s${"x".repeat(5000)}'${" a".repeat(50000)} | bash; git commit -F msg.txt`, /may not carry/],
     [`${"(".repeat(200000)}git commit -m x -m 'Co-authored-by: C <c@x>'`, /may not carry/],
   ];
   const start = process.cpuUsage();
