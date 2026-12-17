@@ -102,7 +102,7 @@ below).
 | --- | --- | --- |
 | `agents/quality-reviewer`, `spec-reviewer`, `standards-reviewer` | Review lenses run with `Read`, `Grep`, and `Glob` only, so they cannot edit, run commands, or start another skill; the quality reviewer preloads its skill | `reviewing-change` dispatches a fresh subagent told to stay read-only |
 | `hooks/guard-review.mjs` (`UserPromptSubmit`, `PostToolUse` on Skill and agent calls, `SubagentStop`, `Stop`) | A turn that runs `reviewing-change` without all three reviewer agents is sent back once to dispatch the missing ones; a review that ends its turn without dispatching any of them, such as to ask for its scope, is required once more after the next prompt | `reviewing-change` dispatches the reviewers for every diff, whatever its size |
-| `hooks/guard-push.mjs` (`PreToolUse` on Bash) | A push to the remote's default branch, `--all`, `--mirror`, or a matching refspec is blocked, and so is any push the hook cannot resolve, such as one inside `bash -c` or `$(...)`; Claude is told to push explicitly with `git push <remote> <branch>` | `shipping-change` forbids pushing to the default branch |
+| `hooks/guard-push.mjs` (`PreToolUse` on Bash) | A push to the remote's default branch, `--all`, `--mirror`, or a matching refspec is blocked, and so is any push the hook cannot resolve, such as one inside `bash -c` or `$(...)`, or a script that mentions one; Claude is told to push explicitly with `git push <remote> <branch>` | `shipping-change` forbids pushing to the default branch |
 
 Turn the push guard off for one installation with the plugin's
 `guard_default_branch` option (`/config`).
@@ -112,7 +112,14 @@ within its 8-second budget, which ends before the hook's 10-second timeout. It
 lets a command through when it cannot start at all, for example with no `node`
 on `PATH`, when its input is not valid hook JSON, or when a git alias it could
 not read in time hides a push. `onFailure: "block"` would close the first case
-but block every Bash call, not only pushes, so it is left unset. `guard-review`
+but block every Bash call, not only pushes, so it is left unset. A script that a
+shell or interpreter reads from stdin is blocked when it mentions both `git` and
+`push`, even in a comment or a string; in Node, adding to an array with `.push(`
+does not count. The guard looks only at that script and its arguments when the
+command's own heredoc or here-string shows all of it, and at the whole command
+otherwise, such as when the script comes through a pipe or uses `$`, `argv`, or
+the environment. It does not read script files, including one the same command
+writes, nor what a script takes from one. `guard-review`
 fails open on an internal error so a bug in it never traps a turn.
 
 The hooks are a seatbelt, not the guarantee: keep branch protection or a ruleset
