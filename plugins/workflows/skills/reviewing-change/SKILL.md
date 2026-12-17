@@ -223,6 +223,11 @@ unavailable: <reason>" under verification gaps.
 
 ## Synthesis
 
+Before writing the report, check that every stage this depth requires ran:
+`assessing-code-quality`, `requesting-code-review` loaded as a skill, and the
+spec and standards reviewers. The spec and standards reviewers do not replace
+the Superpowers review. Run a missing stage now and write the report afterwards.
+
 Start from what Evidence and refutation produced: confirmed findings, open
 questions, and refuted findings. Deduplicate only findings with the same cause
 and impact. Validate file and line references, exclude pre-existing issues the

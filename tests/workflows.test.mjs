@@ -1407,6 +1407,12 @@ test("the flaky eval case hides its failure behind the repository's own retry", 
   assert.doesNotMatch(run().stdout, /test run 2/);
 });
 
+test("a review checks that every stage ran before its report", () => {
+  const synthesis = normalizedSkill("reviewing-change").split(" ## Synthesis ")[1];
+  assert.match(synthesis, /^Before writing the report, check that every stage this depth requires ran: `assessing-code-quality`, `requesting-code-review` loaded as a skill, and the spec and standards reviewers\./);
+  assert.match(synthesis, /The spec and standards reviewers do not replace the Superpowers review\. Run a missing stage now and write the report afterwards\./);
+});
+
 test("a review invoked by a workflow hands control back for verification", () => {
   const handoff = normalizedSkill("reviewing-change").split("## Returning To The Calling Workflow")[1];
   assert.ok(handoff);
