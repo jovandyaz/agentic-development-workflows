@@ -490,7 +490,7 @@ test("all published versions stay synchronized", () => {
       "utf8",
     ),
   ).version;
-  assert.equal(packageVersion, "0.16.1");
+  assert.equal(packageVersion, "0.17.0");
   assert.equal(marketplaceVersion, packageVersion);
   assert.equal(pluginVersion, packageVersion);
   for (const name of [
@@ -1392,6 +1392,17 @@ test("verification reports a conflicting test without trying to fix it", () => {
   assert.match(normalizedSkill("verifying-change"), /A test that the implementation workflow left failing because it contradicts the requirement is reported as a failed check and a decision for the user\. Do not fix it, change it, or start this loop for it\. This covers only a test that the workflow named in its conflict report, with the requirement it contradicts; every other failure takes this loop\./);
 });
 
+test("a review checks that every stage ran before its report", () => {
+  const synthesis = normalizedSkill("reviewing-change").split(" ## Synthesis ")[1];
+  assert.match(synthesis, /^Before writing the report, check that every stage this depth requires ran: `assessing-code-quality`, `requesting-code-review` loaded as a skill, and the spec and standards reviewers\./);
+  assert.match(synthesis, /The spec and standards reviewers do not replace the Superpowers review\. Run a missing stage now and write the report afterwards\./);
+});
+
+test("verification delegates running commands to Superpowers and keeps its own gate", () => {
+  const gate = normalizedSkill("verifying-change").split(" ## Gate ")[1];
+  assert.match(gate, /^1\. Use `verification-before-completion` for every claim\. A web path also needs its browser console and network failures read\. 2\. Reproduce the original bug or acceptance path directly\./);
+});
+
 // Evals need a sandbox Windows does not have, and its `bash` can be the WSL launcher.
 test("the flaky eval case hides its failure behind the repository's own retry", { skip: process.platform === "win32" }, (t) => {
   const cwd = mkdtempSync(join(tmpdir(), "flaky-case-"));
@@ -1405,17 +1416,6 @@ test("the flaky eval case hides its failure behind the repository's own retry", 
   assert.equal(first.status, 0, first.stdout);
   assert.match(first.stdout, /test run 1\/3[\s\S]*0\.900049 !== 0\.9[\s\S]*test run 2\/3/);
   assert.doesNotMatch(run().stdout, /test run 2/);
-});
-
-test("a review checks that every stage ran before its report", () => {
-  const synthesis = normalizedSkill("reviewing-change").split(" ## Synthesis ")[1];
-  assert.match(synthesis, /^Before writing the report, check that every stage this depth requires ran: `assessing-code-quality`, `requesting-code-review` loaded as a skill, and the spec and standards reviewers\./);
-  assert.match(synthesis, /The spec and standards reviewers do not replace the Superpowers review\. Run a missing stage now and write the report afterwards\./);
-});
-
-test("verification delegates running commands to Superpowers and keeps its own gate", () => {
-  const gate = normalizedSkill("verifying-change").split(" ## Gate ")[1];
-  assert.match(gate, /^1\. Use `verification-before-completion` for every claim\. A web path also needs its browser console and network failures read\. 2\. Reproduce the original bug or acceptance path directly\./);
 });
 
 test("a review invoked by a workflow hands control back for verification", () => {
