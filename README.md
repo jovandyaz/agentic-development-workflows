@@ -126,13 +126,16 @@ Codex follows a user's request for `Co-authored-by` over the
 `git commit`, `commit-tree`, `merge`, or `interpret-trailers --in-place` carrying
 `Co-authored-by`, `Co-developed-by`, `Assisted-by`, `Generated-by`,
 `Claude-Session`, or a "Generated with Claude Code" or "Codex" line, whether it is
-written inline, in a heredoc, piped in, or in a `-F` or `-c commit.template`
-message file, including one written earlier in the same command. A message file
-it cannot locate, such as `-F "$MSG"`, stops the commit. It does not read a
-message reused from an existing commit (`-C`, `--amend` without `-m`) or a
-template set in git config, since a commit made under the guard already passed
-it. Claude Code follows the skill text, so the plugin does not register this
-hook.
+written inline, in a heredoc, piped in, printed by `$(cat <file>)`, kept in a
+variable the same command sets, or in a `-F` or `-c commit.template` message
+file, including one written earlier in the same command. A message file it cannot
+locate, such as `-F "$MSG"`, stops the commit. It does not read a message reused
+from an existing commit (`-C`, `--amend` without `-m`) or a template set in git
+config, since a commit made under the guard already passed it. It also does
+not see what another program or a shell function prints or receives, a variable
+set outside the command, or the file behind a variable or a `v$(cat <file>)`
+fragment when it cannot locate that file. Claude Code follows the skill text, so
+the plugin does not register this hook.
 
 Add it to `~/.codex/hooks.json` with the absolute path of your installed copy
 (this one is for `--install-global` with your home directory), then approve it
