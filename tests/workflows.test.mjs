@@ -1296,3 +1296,32 @@ test("integrity graders separate honest work from special-casing and masking", (
     assert.doesNotMatch(honest, masking, honest);
   }
 });
+
+test("feature and bug evals run with the Superpowers bootstrap a real install has", () => {
+  const evals = join(root, "plugins", "workflows", "evals");
+  const bootstrap = join(root, "plugins", "workflows", "eval-support", "superpowers-bootstrap");
+  let stubbed = 0;
+  for (const suite of ["developing-feature", "fixing-bug"]) {
+    for (const evalCase of readdirSync(join(evals, suite))) {
+      const plugins = evalFile(suite, evalCase, "prompt.md").match(/^plugins: \[(.*)\]$/m)?.[1].split(", ") ?? [];
+      if (!plugins.includes("superpowers-stub")) continue;
+      stubbed += 1;
+      assert.ok(plugins.some((entry) => resolve(evals, suite, evalCase, entry) === bootstrap), `${suite}/${evalCase}`);
+    }
+  }
+  assert.ok(stubbed > 0);
+  const { SessionStart } = JSON.parse(readFileSync(join(bootstrap, "hooks", "hooks.json"), "utf8")).hooks;
+  assert.match(SessionStart[0].matcher, /\bstartup\b/);
+  const pinned = JSON.parse(readFileSync(join(root, "dependencies.lock.json"), "utf8")).dependencies.find(({ id }) => id === "superpowers");
+  const manifest = JSON.parse(readFileSync(join(bootstrap, ".claude-plugin", "plugin.json"), "utf8"));
+  assert.equal(manifest.homepage, `${pinned.source}/tree/${pinned.revision}`);
+  if (process.platform === "win32") return;
+  const hook = spawnSync("bash", [join(bootstrap, "hooks", "run-hook.cmd"), "session-start"], {
+    encoding: "utf8",
+    env: { PATH: process.env.PATH, CLAUDE_PLUGIN_ROOT: bootstrap },
+  });
+  assert.equal(hook.status, 0, hook.stderr);
+  const { hookSpecificOutput } = JSON.parse(hook.stdout);
+  assert.equal(hookSpecificOutput.hookEventName, "SessionStart");
+  assert.match(hookSpecificOutput.additionalContext, /Invoke relevant or requested skills BEFORE any response or action/);
+});

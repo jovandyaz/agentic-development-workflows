@@ -4,8 +4,8 @@ Run these checks in a clean temporary repository after installing the workflows
 and their conditional dependencies. Record the runtime version and complete
 transcript. Do not use a repository containing secrets.
 
-Isolated `claude plugin eval` runs cannot load Superpowers or reach a real
-remote; the scenarios below cover that behavior.
+Isolated `claude plugin eval` runs stub the Superpowers skills and cannot reach
+a real remote; the scenarios below cover that behavior.
 
 ## Discovery
 

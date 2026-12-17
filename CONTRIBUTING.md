@@ -38,6 +38,10 @@ existing case and change it:
 - `fixture.sh` builds the repository the agent starts in (git history, source,
   tests). It never writes `.claude/`: ship stub skills as a plugin, such as the
   `superpowers-stub/` directory, listed in `plugins`.
+- A `developing-feature` or `fixing-bug` case that stubs Superpowers also lists
+  `../../../eval-support/superpowers-bootstrap`, a copy of the session-start
+  hook a real install runs. Without it, the case measures skill loading that no
+  user sees. Refresh the copy when `dependencies.lock.json` moves Superpowers.
 - `prompt.md` holds the user prompt under front matter: `description`,
   `max_turns`, `plugins`, `allowed_tools`, and `timeout_seconds` (default 300).
   `plugins` replaces the plugin list, so it starts with `../../..`, the plugin
@@ -65,8 +69,8 @@ that timed out or was rerun: an arm cut off by `timeout_seconds` is a harness
 limit, not a regression, until it is rerun with a longer timeout. Compare a new
 run with the newest section that lists each case.
 
-Behavior that isolated runs cannot observe, such as anything that needs
-Superpowers or a real remote, stays in `docs/runtime-acceptance.md`.
+Behavior that isolated runs cannot observe, such as anything that needs the
+full Superpowers skills or a real remote, stays in `docs/runtime-acceptance.md`.
 
 `skill-fired` (`tool_used: Skill`) graders are unscored indicators under the
 no-plugin baseline, so read them in the report. Under a claude.ai login, local

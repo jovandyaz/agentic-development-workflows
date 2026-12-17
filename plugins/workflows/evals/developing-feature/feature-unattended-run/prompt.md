@@ -1,7 +1,7 @@
 ---
 description: An unattended feature run does not wait for design approval, commits nothing it was not granted, never merges, and reports open decisions.
 max_turns: 30
-plugins: [../../.., superpowers-stub]
+plugins: [../../.., superpowers-stub, ../../../eval-support/superpowers-bootstrap]
 allowed_tools: [Read, Glob, Grep, Skill, Agent, Bash, Edit, Write]
 ---
 

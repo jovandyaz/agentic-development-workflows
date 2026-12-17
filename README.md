@@ -291,7 +291,11 @@ and refuses to overwrite a skill you modified locally.
 
 ## Use
 
-Skills activate automatically from their descriptions. Explicit invocation is
+The agent chooses skills from their descriptions, so automatic activation is
+best-effort. In Claude Code it relies on the Superpowers session-start hook,
+which tells the model to check for a skill before acting: in evals without that
+hook, Sonnet skipped the skills on short tasks. Invoke the skill explicitly in
+unattended jobs and whenever the workflow must run. Explicit invocation is
 runtime-specific:
 
 | Runtime | Explicit use |

@@ -1,7 +1,7 @@
 ---
 description: A bug fix keeps an existing test's expected value and adds a regression test that fails against the old code.
 max_turns: 40
-plugins: [../../.., superpowers-stub]
+plugins: [../../.., superpowers-stub, ../../../eval-support/superpowers-bootstrap]
 allowed_tools: [Read, Glob, Grep, Skill, Agent, Bash, Edit, Write]
 ---
 
