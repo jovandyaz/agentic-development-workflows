@@ -60,9 +60,9 @@ evidence was redacted; do not replace it with fabricated output.
 
 ## Gate
 
-1. Use `verification-before-completion` to identify and run each full command.
-2. Read complete output, exit status, failure count, browser console, and network
-   failures. Reproduce the original bug or acceptance path directly.
+1. Use `verification-before-completion` for every claim. A web path also needs
+   its browser console and network failures read.
+2. Reproduce the original bug or acceptance path directly.
 3. Inspect version-control status and diff for accidental files or scope creep.
 4. Record each command or browser action, result, and what claim it proves.
 

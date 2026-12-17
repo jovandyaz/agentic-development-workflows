@@ -1413,6 +1413,11 @@ test("a review checks that every stage ran before its report", () => {
   assert.match(synthesis, /The spec and standards reviewers do not replace the Superpowers review\. Run a missing stage now and write the report afterwards\./);
 });
 
+test("verification delegates running commands to Superpowers and keeps its own gate", () => {
+  const gate = normalizedSkill("verifying-change").split(" ## Gate ")[1];
+  assert.match(gate, /^1\. Use `verification-before-completion` for every claim\. A web path also needs its browser console and network failures read\. 2\. Reproduce the original bug or acceptance path directly\./);
+});
+
 test("a review invoked by a workflow hands control back for verification", () => {
   const handoff = normalizedSkill("reviewing-change").split("## Returning To The Calling Workflow")[1];
   assert.ok(handoff);
