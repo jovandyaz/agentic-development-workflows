@@ -14,7 +14,7 @@ const MENTIONS_GIT = /\b(?:git|nodegit|pygit2|dulwich)\b/;
 const MENTIONS_PUSH = /\bpush\b/;
 // Such a program can take the push from outside its own text.
 const READS_ELSEWHERE = /[$`]|environ|getenv|\b(?:env|argv)\b/i;
-const DECLARED_ARRAY = /\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*(?::[^=;\n]{1,80})?=\s*\[/g;
+const DECLARED_ARRAY = /\bconst\s+([A-Za-z_$][\w$]*)\s*(?::[^=;\n]{1,80})?=\s*\[[^[\]]*\](?!\s*[[.(?])/g;
 const NAMED_PUSH = /(?<![\w$.])([A-Za-z_$][\w$]*)\.push\(/g;
 const CURRENT_BRANCH = /^\s*git\s+(branch\s+--show-current|rev-parse\s+--abbrev-ref\s+HEAD)\s*$/;
 const REDIRECT = /&>>?|<<<|<<-?|<>|[<>]&|>>|>\||[<>]/y;

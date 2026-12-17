@@ -115,7 +115,7 @@ not read in time hides a push. `onFailure: "block"` would close the first case
 but block every Bash call, not only pushes, so it is left unset. A script that a
 shell or interpreter reads from stdin is blocked when it mentions both `git` and
 `push`, even in a comment or a string; in Node, `.push(` does not count on an
-array the script declares, as in `const out = []`. The guard looks only at that script and its arguments when the
+array the script declares with `const`, as in `const out = []`. The guard looks only at that script and its arguments when the
 command's own heredoc or here-string shows all of it, and at the whole command
 otherwise, such as when the script comes through a pipe or uses `$`, `argv`, or
 the environment. It does not read script files, including one the same command
