@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Codex ranks a user's request above skill text, so only a hook keeps attribution trailers out of commits.
 
-import { existsSync, lstatSync, readFileSync, statSync } from "node:fs";
+import { accessSync, closeSync, constants, existsSync, lstatSync, openSync, readFileSync, readSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, isAbsolute, posix, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -36,6 +36,9 @@ const REMOVES = /(?:^|\W)(?:s[/|#,!@]|unless\b|next\b)|!|[/|#,I]\s*d\b/;
 const REASON =
   "a commit may not carry Co-authored-by, Claude-Session, or other agent attribution, even when the user asks for it. " +
   "Commit without the trailer and name the omitted trailer in your report; to remove one, write the cleaned message to a file and commit with -F";
+const INCOMPLETE =
+  "the command is too complex for the guard to check and names an attribution trailer. " +
+  "Write the message without it to a file and commit with -F in a separate, simpler command";
 const unreadable = (source) =>
   `the guard cannot read the commit message file ${/[\0\x01]/.test(source) ? "named by a command substitution" : source}. Write the message to a literal path before the commit and commit with -F <path>`;
 
@@ -50,7 +53,14 @@ function expand(path, directory) {
 
 function readCapped(path) {
   try {
-    return statSync(path).isFile() ? readFileSync(path, "utf8").slice(0, MAX_BYTES) : "";
+    const { size } = statSync(path);
+    const buffer = Buffer.alloc(Math.min(size, MAX_BYTES));
+    const file = openSync(path, "r");
+    try {
+      return buffer.toString("utf8", 0, readSync(file, buffer, 0, buffer.length, 0));
+    } finally {
+      closeSync(file);
+    }
   } catch {
     return "";
   }
@@ -72,7 +82,8 @@ const CLOSERS = new Set(["fi", "done", "esac"]);
 const MAX_GROUPS = 200;
 const MAX_ARITHMETIC = 500;
 // Each nested shell is evaluated again from its source, so the work triples per level.
-const MAX_SHELLS = 100;
+const NESTED_SHELL_BUDGET = 1_000_000;
+const SHELL_COST = 100;
 // No shell word can hold \0 or \x01, so these placeholders never collide with real text.
 const SUBSTITUTION = /\0(\d+)\0/g;
 // A message that is one substitution stands for a message file; `v$(cat VERSION)` only quotes a fragment.
@@ -446,8 +457,17 @@ function writeFile(path, taint, appends, { directory, files, conditional }) {
   const before = files.get(target);
   files.set(target, {
     taint: mayKeepContent ? worst([before?.taint ?? null, taint]) : taint,
-    replaced: !mayKeepContent || (before?.replaced ?? false),
+    replaced: (!mayKeepContent && isWritable(target)) || (before?.replaced ?? false),
   });
+}
+
+function isWritable(path) {
+  try {
+    accessSync(path, constants.W_OK);
+    return true;
+  } catch (error) {
+    return error.code === "ENOENT";
+  }
 }
 
 // Drops an unreadable source: `V=$(cat "$DIR/VERSION")` is rarely a message, and blocking it would stop clean commits.
@@ -532,9 +552,13 @@ function filterTaint(name, args, input) {
   return textAdded === source || TRAILER.test(textAdded) || !REMOVES.test(source) ? REASON : null;
 }
 
+function parseScript(script, state) {
+  state.budget -= script.length + SHELL_COST;
+  if (state.budget < 0) throw new Error("the command nests too many shells to analyse");
+  return parse(script);
+}
+
 function runShell({ segment, scope, stdin, redirected }, name) {
-  scope.state.shells += 1;
-  if (scope.state.shells > MAX_SHELLS) throw new Error("the command nests too many shells to analyse");
   // The inner shell sees the substitutions written out, so its script comes from the source text.
   const { command, input } = splitRedirections({ shell: segment.text, bodies: [] });
   const words = rawWords(command).map(unquote);
@@ -542,15 +566,15 @@ function runShell({ segment, scope, stdin, redirected }, name) {
   if (name === "eval") {
     const { stdin: outerStdin } = scope;
     scope.stdin = stdin;
-    const printed = evaluate(parse(args.join(" ")), scope);
+    const printed = evaluate(parseScript(args.join(" "), scope.state), scope);
     scope.stdin = outerStdin;
     return printed;
   }
   const flag = args.findIndex((arg) => /^-[a-z]*c[a-z]*$/.test(arg));
-  if (flag >= 0) return evaluate(parse(args.slice(flag + 1).find((arg) => !/^[-+]/.test(arg)) ?? ""), { ...fork(scope), stdin });
+  if (flag >= 0) return evaluate(parseScript(args.slice(flag + 1).find((arg) => !/^[-+]/.test(arg)) ?? "", scope.state), { ...fork(scope), stdin });
   if (!redirected) return null;
   const script = segment.bodies.at(-1)?.text ?? (input?.operator === "<<<" ? unquote(input.word) : "");
-  return evaluate(parse(script), { ...fork(scope), stdin: null });
+  return evaluate(parseScript(script, scope.state), { ...fork(scope), stdin: null });
 }
 
 function runGit(command, start, inputBecomesArguments) {
@@ -574,11 +598,12 @@ function runGit(command, start, inputBecomesArguments) {
 }
 
 export function blockedCommit(command, cwd) {
-  const state = { reason: null, sawGit: false, shells: 0, disk: new Map() };
+  if (!command.includes("git")) return null;
+  const state = { reason: null, sawGit: false, budget: command.length + NESTED_SHELL_BUDGET, disk: new Map() };
   try {
     evaluate(parse(command), { directory: cwd, variables: Object.create(null), files: new Map(), stdin: null, conditional: false, state });
   } catch {
-    return state.reason ?? (GIT_AND_COMMIT.every((word) => word.test(command)) && TRAILER.test(command) ? REASON : null);
+    return state.reason ?? (GIT_AND_COMMIT.every((word) => word.test(command)) && TRAILER.test(command) ? INCOMPLETE : null);
   }
   return state.reason ?? (!state.sawGit && RAW_COMMIT.test(command) && TRAILER.test(command) ? REASON : null);
 }

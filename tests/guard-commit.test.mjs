@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import test from "node:test";
@@ -314,6 +314,22 @@ test("a clean message that reaches the commit through the shell is allowed", (t)
   for (const command of ['git commit -m "$(cat "$FILE")"', 'cat "$FILE" > new.txt; git commit -F new.txt', 'git commit -m "$(cat missing.txt)"']) {
     assert.match(blockedCommit(command, cwd) ?? "", /cannot read the commit message file/, command);
   }
+});
+
+test("a message file that cannot be replaced is still read from disk", (t) => {
+  const cwd = directory(t);
+  const commands = ["echo 'fix: x' > msg.txt; git commit -F msg.txt", "echo 'fix: x' | tee msg.txt; git commit -F msg.txt"];
+  for (const command of commands) assert.equal(blockedCommit(command, cwd), null, command);
+  chmodSync(join(cwd, "msg.txt"), 0o444);
+  for (const command of commands) assert.match(blockedCommit(command, cwd) ?? "", /may not carry/, command);
+});
+
+test("many independent shells do not count as nesting", (t) => {
+  const cwd = directory(t);
+  const shells = "bash -c :\n".repeat(5000);
+  assert.equal(blockedCommit(`${shells}git commit -m 'fix: x'\necho 'Co-authored-by: C <c@x>'`, cwd), null);
+  const nested = `${'eval "$('.repeat(30)}echo hi${')"'.repeat(30)}`;
+  assert.match(blockedCommit(`${nested}; git commit -m 'Co-authored-by: C <c@x>'`, cwd) ?? "", /too complex/);
 });
 
 test("large and deeply nested commands are checked in linear time", (t) => {
