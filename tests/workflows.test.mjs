@@ -1315,13 +1315,18 @@ test("feature and bug evals run with the Superpowers bootstrap a real install ha
   const pinned = JSON.parse(readFileSync(join(root, "dependencies.lock.json"), "utf8")).dependencies.find(({ id }) => id === "superpowers");
   const manifest = JSON.parse(readFileSync(join(bootstrap, ".claude-plugin", "plugin.json"), "utf8"));
   assert.equal(manifest.homepage, `${pinned.source}/tree/${pinned.revision}`);
-  if (process.platform === "win32") return;
-  const hook = spawnSync("bash", [join(bootstrap, "hooks", "run-hook.cmd"), "session-start"], {
+  const wrapper = join(bootstrap, "hooks", "run-hook.cmd");
+  const options = {
     encoding: "utf8",
-    env: { PATH: process.env.PATH, CLAUDE_PLUGIN_ROOT: bootstrap },
-  });
+    env: { ...process.env, CLAUDE_PLUGIN_ROOT: bootstrap, CURSOR_PLUGIN_ROOT: undefined, COPILOT_CLI: undefined },
+  };
+  const hook =
+    process.platform === "win32"
+      ? spawnSync(`"${wrapper}" session-start`, { ...options, shell: true })
+      : spawnSync("bash", [wrapper, "session-start"], options);
   assert.equal(hook.status, 0, hook.stderr);
   const { hookSpecificOutput } = JSON.parse(hook.stdout);
   assert.equal(hookSpecificOutput.hookEventName, "SessionStart");
-  assert.match(hookSpecificOutput.additionalContext, /Invoke relevant or requested skills BEFORE any response or action/);
+  const injectedSkill = readFileSync(join(bootstrap, "skills", "using-superpowers", "SKILL.md"), "utf8").trimEnd();
+  assert.ok(hookSpecificOutput.additionalContext.includes(injectedSkill), "the hook must inject the whole skill");
 });
