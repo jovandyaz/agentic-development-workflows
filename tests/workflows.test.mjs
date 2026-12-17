@@ -1337,10 +1337,10 @@ test("feature and bug evals run with the Superpowers bootstrap a real install ha
   assert.equal(manifest.homepage, `${pinned.source}/tree/${pinned.revision}`);
   const upstreamBlobs = {
     LICENSE: "abf0390320aa14406af7a520b9b0739fdda9bf08",
-    "hooks/hooks.json": "67975137aafc8a097bdd1c2b51fea3989b8ad6c0",
-    "hooks/run-hook.cmd": "ceec3a732d6251abb3c65ba860b7cc5d1f21dfb8",
-    "hooks/session-start": "93a6bc2c6b7269c704378cb6a61fce6aea7ff631",
-    "skills/using-superpowers/SKILL.md": "7ab2eb678f649c8befb94512359ee0b6e9a9a9a4",
+    "hooks/hooks.json": "8b33bbe5d85ae3545a22e9e9e3ab227cb0e2295e",
+    "hooks/run-hook.cmd": "9a71119d075d9fd39c1040b8650dcddf6fb8667d",
+    "hooks/session-start": "b2731ef3583d78b34ed3a82496257ddfa8a92dad",
+    "skills/using-superpowers/SKILL.md": "069d578445805a28b8dacbf70cdf045e1673def0",
   };
   for (const [file, blob] of Object.entries(upstreamBlobs)) {
     const content = readFileSync(join(bootstrap, file));
