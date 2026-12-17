@@ -5,7 +5,8 @@
 
 Portable, multi-agent software development workflows that compose
 [Superpowers](https://github.com/obra/superpowers) with selected Agent Skills.
-They add a strict orchestration layer without copying upstream skill content.
+They add a strict orchestration layer without copying upstream content into the
+skills; only the evals carry [a copied file set](THIRD_PARTY_NOTICES.md).
 
 ## Workflows
 
@@ -292,9 +293,10 @@ and refuses to overwrite a skill you modified locally.
 ## Use
 
 The agent chooses skills from their descriptions, so automatic activation is
-best-effort. In Claude Code it relies on the Superpowers session-start hook,
-which tells the model to check for a skill before acting: in evals without that
-hook, Sonnet skipped the skills on short tasks. Invoke the skill explicitly in
+best-effort. In Claude Code, the Superpowers session-start hook makes it more
+reliable by telling the model to check for a skill before acting: in an eval
+probe on two short tasks, Sonnet loaded the skill in 6 of 6 runs with the
+Superpowers bootstrap and 0 of 6 without it. Invoke the skill explicitly in
 unattended jobs and whenever the workflow must run. Explicit invocation is
 runtime-specific:
 

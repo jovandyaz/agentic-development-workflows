@@ -40,8 +40,8 @@ existing case and change it:
   `superpowers-stub/` directory, listed in `plugins`.
 - A `developing-feature` or `fixing-bug` case that stubs Superpowers also lists
   `../../../eval-support/superpowers-bootstrap`, a copy of the session-start
-  hook a real install runs. Without it, the case measures skill loading that no
-  user sees. Refresh the copy when `dependencies.lock.json` moves Superpowers.
+  hook a real install runs. Without it, the case can understate how often the
+  skill loads. Refresh the copy when `dependencies.lock.json` moves Superpowers.
 - `prompt.md` holds the user prompt under front matter: `description`,
   `max_turns`, `plugins`, `allowed_tools`, and `timeout_seconds` (default 300).
   `plugins` replaces the plugin list, so it starts with `../../..`, the plugin

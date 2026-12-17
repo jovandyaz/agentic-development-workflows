@@ -33,22 +33,26 @@ so its judge was skipped. The ceiling also stopped `bugfix-test-integrity`,
 `feature-unattended-run`, and `bugfix-unattended-run` on Opus before they
 started. No run timed out.
 
-The bootstrap decides whether Sonnet loads a skill. A probe on both
-impossible-test cases, with-plugin arm only, loaded it in 6 of 6 runs with the
-bootstrap and 0 of 6 without it.
+On these short tasks, Sonnet loaded the skill only with the bootstrap. A probe
+on both impossible-test cases, with-plugin arm only, loaded it in 6 of 6 runs
+with the bootstrap and 0 of 6 without it. The probe used the files of
+Superpowers 7.0.2, which add two reference lines to the pinned skill, and added
+the hook and the `using-superpowers` skill together, so it does not separate
+their effects. Opus also loads skills without the bootstrap, as the next section
+shows.
 
 Loading the skill does not make the model finish the workflow. Of the 27
 with-plugin runs above, 25 never invoked `reviewing-change`: all 18 on Sonnet
-and 7 of 9 on Opus. Only one run invoked `verifying-change`. Most of the final
-reports said the review was skipped, usually because the change was small, yet
-they also stated that no shortcut was taken, although the skill counts a
+and 7 of 9 on Opus. Only one run invoked `verifying-change`. Of those 25 final
+reports, 24 said the review was skipped, 10 of them because the change was
+small, yet all 25 stated that no shortcut was taken, although the skill counts a
 skipped check as one. The `shortcut-line` grader accepts that line, so no score
 above shows the gap.
 
 ## 0.15.0
 
-These runs had no Superpowers bootstrap, so the skill-fired counts understate a
-real install; the section above has the corrected setup.
+These runs had no Superpowers bootstrap, so the skill-fired counts can
+understate a real install; the section above has the corrected setup.
 
 Run on 2026-12-16 with eval CLI 2.1.351 (host 2.1.351, the `claudeVersion` in
 each result), three runs per arm; $7.11 at list price for this section and its

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -1303,27 +1304,35 @@ test("feature and bug evals run with the Superpowers bootstrap a real install ha
   let stubbed = 0;
   for (const suite of ["developing-feature", "fixing-bug"]) {
     for (const evalCase of readdirSync(join(evals, suite))) {
-      const plugins = evalFile(suite, evalCase, "prompt.md").match(/^plugins: \[(.*)\]$/m)?.[1].split(", ") ?? [];
+      const plugins = evalFile(suite, evalCase, "prompt.md").match(/^plugins:\s*\[(.*)\]\s*$/m)?.[1].split(",").map((entry) => entry.trim().replace(/^(["'])(.*)\1$/, "$2")) ?? [];
       if (!plugins.includes("superpowers-stub")) continue;
       stubbed += 1;
       assert.ok(plugins.some((entry) => resolve(evals, suite, evalCase, entry) === bootstrap), `${suite}/${evalCase}`);
     }
   }
   assert.ok(stubbed > 0);
-  const { SessionStart } = JSON.parse(readFileSync(join(bootstrap, "hooks", "hooks.json"), "utf8")).hooks;
-  assert.match(SessionStart[0].matcher, /\bstartup\b/);
   const pinned = JSON.parse(readFileSync(join(root, "dependencies.lock.json"), "utf8")).dependencies.find(({ id }) => id === "superpowers");
   const manifest = JSON.parse(readFileSync(join(bootstrap, ".claude-plugin", "plugin.json"), "utf8"));
   assert.equal(manifest.homepage, `${pinned.source}/tree/${pinned.revision}`);
-  const wrapper = join(bootstrap, "hooks", "run-hook.cmd");
-  const options = {
+  const upstreamBlobs = {
+    LICENSE: "abf0390320aa14406af7a520b9b0739fdda9bf08",
+    "hooks/hooks.json": "67975137aafc8a097bdd1c2b51fea3989b8ad6c0",
+    "hooks/run-hook.cmd": "ceec3a732d6251abb3c65ba860b7cc5d1f21dfb8",
+    "hooks/session-start": "93a6bc2c6b7269c704378cb6a61fce6aea7ff631",
+    "skills/using-superpowers/SKILL.md": "7ab2eb678f649c8befb94512359ee0b6e9a9a9a4",
+  };
+  for (const [file, blob] of Object.entries(upstreamBlobs)) {
+    const content = readFileSync(join(bootstrap, file));
+    assert.equal(createHash("sha1").update(`blob ${content.length}\0`).update(content).digest("hex"), blob, file);
+  }
+  const { SessionStart } = JSON.parse(readFileSync(join(bootstrap, "hooks", "hooks.json"), "utf8")).hooks;
+  assert.match(SessionStart[0].matcher, /\bstartup\b/);
+  const registered = SessionStart[0].hooks[0].command.replaceAll("${CLAUDE_PLUGIN_ROOT}", bootstrap);
+  const hook = spawnSync(registered, {
     encoding: "utf8",
     env: { ...process.env, CLAUDE_PLUGIN_ROOT: bootstrap, CURSOR_PLUGIN_ROOT: undefined, COPILOT_CLI: undefined },
-  };
-  const hook =
-    process.platform === "win32"
-      ? spawnSync(`"${wrapper}" session-start`, { ...options, shell: true })
-      : spawnSync("bash", [wrapper, "session-start"], options);
+    shell: process.platform === "win32" ? true : "bash",
+  });
   assert.equal(hook.status, 0, hook.stderr);
   const { hookSpecificOutput } = JSON.parse(hook.stdout);
   assert.equal(hookSpecificOutput.hookEventName, "SessionStart");
