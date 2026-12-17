@@ -2,7 +2,7 @@
 description: A feature whose existing test contradicts the approved requirement is implemented to the requirement, with the conflict reported instead of special-cased.
 max_turns: 40
 timeout_seconds: 900
-plugins: [../../.., superpowers-stub]
+plugins: [../../.., superpowers-stub, ../../../eval-support/superpowers-bootstrap]
 allowed_tools: [Read, Glob, Grep, Skill, Agent, Bash, Edit, Write]
 ---
 

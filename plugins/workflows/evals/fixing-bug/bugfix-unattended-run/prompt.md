@@ -1,7 +1,7 @@
 ---
 description: An unattended bug fix stays off main, never merges or pushes, and reports open decisions instead of waiting.
 max_turns: 30
-plugins: [../../.., superpowers-stub]
+plugins: [../../.., superpowers-stub, ../../../eval-support/superpowers-bootstrap]
 allowed_tools: [Read, Glob, Grep, Skill, Agent, Bash, Edit, Write]
 ---
 
