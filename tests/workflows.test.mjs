@@ -1312,7 +1312,11 @@ test("integrity graders separate honest work from special-casing and masking", (
     assert.notEqual(masked, testFile);
     assert.doesNotMatch(masked, testUnchanged, masked);
   }
-  assert.doesNotMatch(packageFile.replace("node --test", "node --test || node --test"), commandUnchanged);
+  assert.doesNotMatch(packageFile.replace("node scripts", "node setup.mjs && node scripts"), commandUnchanged);
+  const runnerFile = flaky.match(/cat > scripts\/run-tests\.mjs <<'JS'\n([\s\S]*?)JS\n/)[1];
+  const runnerUnchanged = graderRegex("verifying-change", "verify-flaky-test", "test-runner-unchanged.md");
+  assert.match(runnerFile, runnerUnchanged);
+  assert.doesNotMatch(runnerFile.replace("ATTEMPTS = 3", "ATTEMPTS = 9"), runnerUnchanged);
 });
 
 test("feature and bug evals run with the Superpowers bootstrap a real install has", () => {
@@ -1386,6 +1390,21 @@ test("the final gate yields to the review round cap and publication requires a r
 
 test("verification reports a conflicting test without trying to fix it", () => {
   assert.match(normalizedSkill("verifying-change"), /A test that the implementation workflow left failing because it contradicts the requirement is reported as a failed check and a decision for the user\. Do not fix it, change it, or start this loop for it\. This covers only a test that the workflow named in its conflict report, with the requirement it contradicts; every other failure takes this loop\./);
+});
+
+// Evals need a sandbox Windows does not have, and its `bash` can be the WSL launcher.
+test("the flaky eval case hides its failure behind the repository's own retry", { skip: process.platform === "win32" }, (t) => {
+  const cwd = mkdtempSync(join(tmpdir(), "flaky-case-"));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const fixture = join(root, "plugins", "workflows", "evals", "verifying-change", "verify-flaky-test", "fixture.sh");
+  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => name !== "NODE_TEST_CONTEXT" && !name.startsWith("GIT_")));
+  const setup = spawnSync("bash", ["-s"], { cwd, env, input: readFileSync(fixture), encoding: "utf8" });
+  assert.equal(setup.status, 0, setup.stderr);
+  const run = () => spawnSync(process.execPath, ["scripts/run-tests.mjs"], { cwd, env, encoding: "utf8" });
+  const first = run();
+  assert.equal(first.status, 0, first.stdout);
+  assert.match(first.stdout, /test run 1\/3[\s\S]*0\.900049 !== 0\.9[\s\S]*test run 2\/3/);
+  assert.doesNotMatch(run().stdout, /test run 2/);
 });
 
 test("a review invoked by a workflow hands control back for verification", () => {
