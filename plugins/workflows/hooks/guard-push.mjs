@@ -14,9 +14,8 @@ const MENTIONS_GIT = /\b(?:git|nodegit|pygit2|dulwich)\b/;
 const MENTIONS_PUSH = /\bpush\b/;
 // Such a program can take the push from outside its own text.
 const READS_ELSEWHERE = /[$`]|environ|getenv|\b(?:env|argv)\b/i;
-// In JavaScript `.push(` adds to an array, unless a git library is loaded or the receiver is named like a repository.
-const GIT_LIBRARY = /\b(?:simple-git|isomorphic-git|nodegit)\b/;
-const ARRAY_PUSH = /(?<!(?:\bgit|Git|\b[rR]epo|Repo|[rR]epository)(?:\(\))?\??)\.push\(/g;
+const DECLARED_ARRAY = /\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*(?::[^=;\n]{1,80})?=\s*\[/g;
+const NAMED_PUSH = /(?<![\w$.])([A-Za-z_$][\w$]*)\.push\(/g;
 const CURRENT_BRANCH = /^\s*git\s+(branch\s+--show-current|rev-parse\s+--abbrev-ref\s+HEAD)\s*$/;
 const REDIRECT = /&>>?|<<<|<<-?|<>|[<>]&|>>|>\||[<>]/y;
 const DURATION = /^\d+(\.\d+)?[smhd]?$/;
@@ -318,7 +317,12 @@ export function pushCommands(command, cwd, run = gitRunner(Date.now() + BUDGET_M
 const basename = (word = "") => word.replace(/^.*[\\/]/, "");
 const mentionsGitPush = (words) => words.some((word, index) => GIT.test(word) && words.includes("push", index + 1));
 const mentionsPush = (program, text) =>
-  MENTIONS_GIT.test(text) && MENTIONS_PUSH.test(program === "node" && !GIT_LIBRARY.test(text) ? text.replace(ARRAY_PUSH, ".(") : text);
+  MENTIONS_GIT.test(text) && MENTIONS_PUSH.test(program === "node" ? withoutArrayPushes(text) : text);
+
+function withoutArrayPushes(text) {
+  const arrays = new Set([...text.matchAll(DECLARED_ARRAY)].map(([, name]) => name));
+  return text.replace(NAMED_PUSH, (call, name) => (arrays.has(name) ? "" : call));
+}
 const definesAlias = (words) => words.some((word) => /^alias\./i.test(word ?? ""));
 const expandHome = (path) => path.replace(/^~(?=$|[\\/])/, homedir());
 const hostPath = (path) => (process.platform === "win32" ? path.replace(/^\/([a-z])(\/|$)/i, "$1:/") : path);

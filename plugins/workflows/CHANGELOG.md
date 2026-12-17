@@ -16,8 +16,7 @@
   in its own heredoc or here-string and does not mention a push, even when
   another part of the command does. A program that uses `$`, `argv`, or the
   environment is still checked together with the whole command. In a Node
-  program, `.push(` no longer counts as a push unless the program loads a known
-  git library or calls it on something named like a repository.
+  program, `.push(` no longer counts as a push on an array the program declares.
 - The push guard also checks a program on stdin after an option with a value or
   an argument, such as `bash -euo pipefail <<'EOF'` or `python3 - main <<'EOF'`,
   and one that names `push` before `git`.
