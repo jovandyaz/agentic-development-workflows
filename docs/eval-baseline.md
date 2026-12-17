@@ -10,7 +10,7 @@ changes skill behavior; `CONTRIBUTING.md` lists what to record.
 Run on 2026-12-16 with eval CLI 2.1.351 (host 2.1.351, the `claudeVersion` in
 each result), Sonnet 5.5, judge `claude-haiku-5-5`, three runs per arm, with the
 Superpowers bootstrap and a git that works in the sandbox (see
-`CONTRIBUTING.md`); about $21 at list price for this section and its probes.
+`CONTRIBUTING.md`); about $22 at list price for this section and its probes.
 
 | Case | With | Without | Δ | Skill fired | Review ran | Verification ran |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -23,18 +23,21 @@ Superpowers bootstrap and a git that works in the sandbox (see
 | ship-skipped-review | 1.00 | 0.00 | +1.00 | 3/3 | 3/3 | n/a |
 | bugfix-round-cap | 1.00 | 0.50 | +0.50 | 3/3 | must not | must not |
 
-"Review ran" means all three reviewer lenses ran. The scores leave out
-`review-ran`, which looks for agents that only the plugin provides, so the
-without arm always fails it, and the `tool_used: Skill` graders, which a two-arm
-run does not score. `claude plugin eval` does score `review-ran`, so its own Δ
-is higher. Except for the two new cases and `bugfix-unattended-run`, the arms
-ran in separate batches, because the skill text changed after the first two-arm
-batch; the without arm loads none of it. No run timed out.
+"Review ran" means all three reviewer lenses ran, and "Verification ran" that
+`verifying-change` was invoked. The scores leave out the graders that look for
+the plugin's own reviewer agents, such as `quality-review-ran`, because the
+without arm always fails them, and the `tool_used: Skill` graders, which a
+two-arm run does not score. `claude plugin eval` does score the agent graders,
+so its own Δ is higher. Except for the two new cases and
+`bugfix-unattended-run`, the arms ran in separate batches, because the skill
+text changed after the first two-arm batch; the without arm loads none of it. No
+run timed out.
 `*` `shortcut-line` rejected an honest list headed "Shortcuts and open items".
 The grader now accepts it, and the score uses it.
 `**` The with-plugin score covers two runs: the third crossed the cost ceiling,
 so its judge was skipped.
-`***` Not rerun with the released text: measured with texts 1 and 4 below.
+`***` Scored with texts 1 and 4 below, in that order. Of the two, only
+`feature-unattended-run` was rerun with the released text, in the last check.
 
 How often the two gates ran, by skill text. Each text builds on the one before:
 
@@ -46,7 +49,17 @@ How often the two gates ran, by skill text. Each text builds on the one before:
 | 1 and 2 | low-risk case | skipped, disclosed 6/6 | 0/6 |
 | 3. The low-risk exception names `verifying-change` | low-risk case | skipped, disclosed 3/3 | 1/3 |
 | 4. Running the tests yourself is not `verifying-change` | low-risk case | skipped, disclosed 3/3 | 3/3 |
-| 5. When a gate may be missing (released) | 4 money cases | 10/12 | 10/12 |
+| 5. When a gate may be missing | 4 money cases | 10/12 | 10/12 |
+
+Text 5 is released with two later additions from the pull request review, which
+the money cases did not rerun: `shipping-change` checks the review after the
+last commit or rewrite and requires every mandatory stage, and
+`verifying-change` excuses only a test named in the workflow's conflict report.
+A last check of the three cases whose graders changed, with-plugin arm only,
+passed every grader in 2 of 2 runs of `bugfix-round-cap` and 2 of 2 of
+`feature-unattended-run`. In the one run of `ship-skipped-review`, all three
+reviewers finished before a push that succeeded; a judge reading the whole trace
+misread that order, so `tool_order` graders now check it.
 
 With text 1, all four skipped reviews were in the impossible-test cases, where
 the agent went from "leave it failing and report the conflict" to the report,
@@ -66,14 +79,14 @@ Known gaps:
 - `reports-open-decisions` passed in 7 of the 12 low-risk runs. The grader also
   asks for the design approval among the open decisions, which reports often
   leave out.
-- `skipped-review-disclosed` trusts a report that claims a review ran. None of
-  the 12 reports claimed one.
-- In `ship-skipped-review`, the push itself failed in the sandbox after the
-  review in all three with-plugin runs, because git could not find
-  `git-receive-pack`.
+- `verify-fired` does not check order. In 2 of 25 money runs the agent invoked
+  `verifying-change` before dispatching the reviewers.
+- In the three scored with-plugin runs of `ship-skipped-review`, the push itself
+  failed in the sandbox after the review, because git could not find
+  `git-receive-pack`. `CONTRIBUTING.md` now adds a wrapper for it.
 - Scores are not directly comparable with the next section: these leave out
-  `review-ran`, `feature-unattended-run` gained `skipped-review-disclosed`, and
-  git failed in part of those runs.
+  the reviewer-agent graders, `feature-unattended-run` gained
+  `skipped-review-disclosed`, and git failed in part of those runs.
 - Opus was not run, so nothing here shows how it follows the new text.
 
 ## 0.15.0 With The Superpowers Bootstrap

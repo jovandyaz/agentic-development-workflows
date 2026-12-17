@@ -9,7 +9,9 @@
   file, about 20 changed production lines at most, and nothing sensitive, such
   as money, authentication, security, or stored data. There the agent may reread
   the complete diff instead and lists the skipped review as a shortcut.
-  `shipping-change` runs the missing review before publishing.
+  `shipping-change` runs the missing review before publishing, after the last
+  commit or rewrite, and accepts only a review that completed every mandatory
+  stage.
 - A blocking finding that remains after the third review round ends the workflow
   without the missing gates; the report calls the change unfinished and names
   them.

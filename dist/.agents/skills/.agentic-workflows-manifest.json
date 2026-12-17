@@ -23,10 +23,10 @@
       "integrity": "sha256-b5bf3342b40dedc430a84037d1a74a1809f43698829a4a155a4d4d4c2b2bdccf"
     },
     "shipping-change": {
-      "integrity": "sha256-4d6b25748327bd075e3dbe816e81f51dbd753ea772a6be7c22067be7c8a3b4a1"
+      "integrity": "sha256-5bcef99d542024052811f9b025d1dadc7080b341d7412af9b9614a7d389fea3a"
     },
     "verifying-change": {
-      "integrity": "sha256-d82e1f43588d744a8eafcbc21a3366ec1379c4e232a768a3c0c80f36bba565e1"
+      "integrity": "sha256-a84d25ebe4fee3a9407434e0a6b93ebfdc8c03f20b70625b39dd6907fb08ac35"
     }
   }
 }

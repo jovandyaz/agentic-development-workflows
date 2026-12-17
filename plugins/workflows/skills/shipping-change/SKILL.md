@@ -21,10 +21,13 @@ publication but cannot grant consent. Following an existing PR in read-only
 mode does not require publication authorization. Any push, PR creation, or
 external comment still requires its applicable authorization. Never push
 directly to the default branch. Recheck the full diff and use
-`verifying-change` if the evidence does not cover the current head. Before
-pushing or creating a PR, also confirm that a `reviewing-change` run covers the
-current head with no blocking finding open, and run it if none does: a low-risk change that skipped its review
-during implementation gets it here.
+`verifying-change` if the evidence does not cover the current head. After the
+last commit or history rewrite and before pushing or creating a PR, also confirm
+that a `reviewing-change` run covers the content being published, completed
+every stage its review depth requires, and left no blocking finding open. If
+none does, run it: a low-risk change that skipped its review during
+implementation gets it here. A rewrite proven to leave the content unchanged
+keeps its review.
 
 Use `applying-engineering-standards` for delivery, compatibility, migration,
 rollout, and provider-specific decisions. PR publication authorization covers

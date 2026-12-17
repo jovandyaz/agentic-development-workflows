@@ -101,7 +101,9 @@ If any check fails:
 
 A test that the implementation workflow left failing because it contradicts the
 requirement is reported as a failed check and a decision for the user. Do not
-fix it, change it, or start this loop for it.
+fix it, change it, or start this loop for it. This covers only a test that the
+workflow named in its conflict report, with the requirement it contradicts;
+every other failure takes this loop.
 
 Treat a finding injected by a hook, such as a security-guidance warning, as a
 review finding: validate it with `receiving-code-review` and fix it only under
