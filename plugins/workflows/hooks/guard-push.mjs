@@ -10,7 +10,12 @@ import { pathToFileURL } from "node:url";
 const GIT = /(?:^=?|[\\/])git(?:\.exe)?$/i;
 const ASSIGNMENT = /^[A-Za-z_]\w*=/;
 const GIT_ENVIRONMENT = /^GIT_(DIR|WORK_TREE|COMMON_DIR|NAMESPACE|CONFIG\w*)=/;
-const MENTIONS_GIT_PUSH = /\bgit\b[\s\S]*\bpush\b/;
+const MENTIONS_GIT = /\b(?:git|nodegit|pygit2|dulwich)\b/;
+const MENTIONS_PUSH = /\bpush\b/;
+// Such a program can take the push from outside its own text.
+const READS_ELSEWHERE = /[$`]|environ|getenv|printenv|\b(?:env|argv)\b/i;
+const DECLARED_ARRAY = /\bconst\s+([A-Za-z_$][\w$]*)\s*(?::[^=;\n]{1,80})?=\s*\[[^[\]]*\](?!\s*[[.(?])/g;
+const NAMED_PUSH = /(?<![\w$.])([A-Za-z_$][\w$]*)\.push\(/g;
 const CURRENT_BRANCH = /^\s*git\s+(branch\s+--show-current|rev-parse\s+--abbrev-ref\s+HEAD)\s*$/;
 const REDIRECT = /&>>?|<<<|<<-?|<>|[<>]&|>>|>\||[<>]/y;
 const DURATION = /^\d+(\.\d+)?[smhd]?$/;
@@ -28,6 +33,13 @@ const PREFIXES = new Set([
 ]);
 const SHELLS = new Set(["sh", "bash", "zsh", "dash", "ash", "ksh", "mksh", "fish"]);
 const INTERPRETERS = /^(python[\d.]*|node|perl|ruby)$/;
+const PROGRAM_OPTIONS_WITH_VALUE = [
+  [SHELLS, /^(?:[-+][a-z]*o|[-+][a-z]*O|--rcfile|--init-file)$/],
+  [/^python/, /^-[A-Za-z]*[XW]$/],
+  [/^node$/, /^(?:-r|--require|--import|--loader|--experimental-loader|-C|--conditions|--input-type|--env-file|--title|--unhandled-rejections|--disable-warning)$/],
+  [/^(?:ruby|perl)$/, /^-[rICE]$/],
+];
+const STDIN = /^(?:-|\/dev\/stdin|\/dev\/fd\/0|\/proc\/self\/fd\/0)$/;
 const PRINTERS = new Set(["echo", "printf"]);
 const DIRECTORY_COMMANDS = new Set(["cd", "pushd", "popd"]);
 const GIT_OPTIONS_WITH_VALUE = new Set([
@@ -64,6 +76,9 @@ function scan(text, start, nested, depth) {
   let words = [];
   let substitutions = [];
   let heredocs = [];
+  // null marks a source this parser cannot see.
+  let inputs = [];
+  let descriptor = "";
   let word = "";
   let started = false;
   let quoted = false;
@@ -83,15 +98,21 @@ function scan(text, start, nested, depth) {
   };
   const endWord = () => {
     if (!started) return;
-    if (redirect === "<<" || redirect === "<<-") heredocs.push({ delimiter: word, tabs: redirect === "<<-", expands: !quoted });
-    else if (!redirect) words.push(word);
+    if (!redirect) words.push(word);
+    else if (redirect.startsWith("<")) {
+      const heredoc = redirect === "<<" || redirect === "<<-";
+      const input = { text: redirect === "<<<" ? word : null };
+      if (heredoc) heredocs.push({ delimiter: word, tabs: redirect === "<<-", expands: !quoted, input });
+      inputs.push(descriptor === "" || descriptor === "0" ? input : { text: null });
+    } else if (descriptor === "0") inputs.push({ text: null });
     redirect = null;
     clear();
   };
   const endCommand = (operator) => {
     endWord();
     redirect = null;
-    if (words.length > 0 || substitutions.length > 0) commands.push({ words, substitutions, operator });
+    if (words.length > 0 || substitutions.length > 0) commands.push({ words, substitutions, operator, inputs });
+    inputs = [];
     words = [];
     substitutions = [];
   };
@@ -127,7 +148,7 @@ function scan(text, start, nested, depth) {
   };
   const skipHeredocs = (newline) => {
     let end = newline;
-    for (const { delimiter, tabs, expands } of heredocs) {
+    for (const { delimiter, tabs, expands, input } of heredocs) {
       const body = end + 1;
       let line = body;
       for (; line < text.length; line = end + 1) {
@@ -135,6 +156,7 @@ function scan(text, start, nested, depth) {
         const content = expands ? text.slice(line, end).replaceAll("\\\n", "") : text.slice(line, end);
         if (content.replace(tabs ? /^\t+|\r$/g : /\r$/, "") === delimiter) break;
       }
+      input.text = text.slice(body, line);
       if (expands) expand(body, Math.min(line, text.length));
     }
     heredocs = [];
@@ -166,8 +188,10 @@ function scan(text, start, nested, depth) {
     else if ((char === "$" || char === "<" || char === ">") && next === "(") index = substitute(index + 1);
     else if (char === "#" && !started) index = lineEnd(index, false) - 1;
     else if (arithmetic < 0 && (char === "<" || char === ">" || (char === "&" && next === ">"))) {
-      if (!quoted && /^\d+$/.test(word)) clear();
+      const numbered = !quoted && /^\d+$/.test(word) ? word : "";
+      if (numbered) clear();
       endWord();
+      descriptor = numbered;
       REDIRECT.lastIndex = index;
       redirect = REDIRECT.exec(text)[0];
       index += redirect.length - 1;
@@ -207,18 +231,23 @@ export function pushCommands(command, cwd, run = gitRunner(Date.now() + BUDGET_M
   const isBuiltin = (name) => (builtins ??= new Set((run(null, ["--list-cmds=builtins"]) ?? "").split(/\r?\n/))).has(name);
   const hides = (text, depth) => walk(parse(text, depth + 1), null, depth + 1).length > 0;
 
-  const hidesPush = (program, name, args, depth) => {
+  const hidesPush = (program, name, args, inputs, depth) => {
     if (name === undefined || PRINTERS.has(program)) return false;
     if (program === "eval") return hides(args.join(" "), depth);
-    // A shell or interpreter reading stdin runs text this parser only saw as data, so any mention of a push counts.
-    const readsStdin = (operands) => operands.length === 0 && MENTIONS_GIT_PUSH.test(command);
+    // A shell or interpreter reading stdin runs text this parser only saw as data, so a mention of a push counts:
+    // in that text when its redirections show all of it, and otherwise anywhere in the command.
+    // zsh runs every input of a command, the pipe included, where bash runs only the last one.
+    const script = inputs.map(({ text }) => text).join("\n");
+    const visible = inputs.length > 0 && inputs.every(({ text }) => text !== null) && !READS_ELSEWHERE.test(script) && !/\bBASH_ENV\b/.test(command);
+    const operands = programOperands(program, args);
+    const readsStdin = () => mentionsPush(program, visible ? [...args, script].join("\n") : command);
+    const takesStdin = operands.length === 0 || STDIN.test(operands[0]);
     if (SHELLS.has(program)) {
-      const operands = args.filter((arg) => !arg.startsWith("-"));
-      if (args.some((arg) => /^-[a-z]*c/i.test(arg))) return operands.some((operand) => hides(operand, depth));
-      return readsStdin(args.includes("-s") ? [] : operands);
+      if (args.some((arg) => /^-[a-z]*c/i.test(arg))) return args.some((arg) => !arg.startsWith("-") && hides(arg, depth));
+      return (takesStdin || args.includes("-s")) && readsStdin();
     }
     if (INTERPRETERS.test(program)) {
-      return args.some((arg) => /\bgit\b/.test(arg) && /\bpush\b/.test(arg)) || readsStdin(args.filter((arg) => !arg.startsWith("-")));
+      return args.some((arg) => mentionsPush(program, arg)) || (takesStdin && readsStdin());
     }
     return mentionsGitPush(args) || (dynamic(name) && args.includes("push"));
   };
@@ -276,7 +305,7 @@ export function pushCommands(command, cwd, run = gitRunner(Date.now() + BUDGET_M
           if (push) pushes.push(push);
           const moved = headAfter(invocation);
           if (moved !== undefined) head = moved;
-        } else if (hidesPush(program, name, args, depth)) pushes.push(HIDDEN);
+        } else if (hidesPush(program, name, args, /^\|&?$/.test(previous?.operator) ? [] : command.inputs, depth)) pushes.push(HIDDEN);
       }
       previous = command;
     }
@@ -288,6 +317,13 @@ export function pushCommands(command, cwd, run = gitRunner(Date.now() + BUDGET_M
 
 const basename = (word = "") => word.replace(/^.*[\\/]/, "");
 const mentionsGitPush = (words) => words.some((word, index) => GIT.test(word) && words.includes("push", index + 1));
+const mentionsPush = (program, text) =>
+  MENTIONS_GIT.test(text) && MENTIONS_PUSH.test(program === "node" ? withoutArrayPushes(text) : text);
+
+function withoutArrayPushes(text) {
+  const arrays = new Set([...text.matchAll(DECLARED_ARRAY)].map(([, name]) => name));
+  return text.replace(NAMED_PUSH, (call, name) => (arrays.has(name) ? "" : call));
+}
 const definesAlias = (words) => words.some((word) => /^alias\./i.test(word ?? ""));
 const expandHome = (path) => path.replace(/^~(?=$|[\\/])/, homedir());
 const hostPath = (path) => (process.platform === "win32" ? path.replace(/^\/([a-z])(\/|$)/i, "$1:/") : path);
@@ -298,6 +334,11 @@ function dynamic(word = "") {
   const open = word.indexOf("{");
   const close = word.lastIndexOf("}");
   return /[$`]/.test(word) || (open >= 0 && close > open && /,|\.\./.test(word.slice(open, close)));
+}
+
+function programOperands(program, args) {
+  const takesValue = PROGRAM_OPTIONS_WITH_VALUE.find(([programs]) => (programs instanceof Set ? programs.has(program) : programs.test(program)))?.[1];
+  return args.filter((arg, index) => (arg === "-" || !/^[-+]/.test(arg)) && !takesValue?.test(args[index - 1] ?? ""));
 }
 
 function withoutPrefixes(words) {

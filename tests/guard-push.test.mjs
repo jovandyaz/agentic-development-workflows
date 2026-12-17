@@ -341,6 +341,86 @@ test("an interpreter that can run its program from stdin counts as hiding a push
   );
 });
 
+test("an interpreter's program counts only when its own text can push", (t) => {
+  const cwd = repository(t);
+  const collects = `const out = [];\nout.push(execFileSync("git", ["log"]));`;
+  expectAllowed(cwd, [
+    "python3 - <<'EOF'\nprint('done')\nEOF\ngit push origin feature/x",
+    "git push -u origin feature/x && python3 - <<'EOF'\nprint('done')\nEOF",
+    "cat > notes.md <<'EOF'\nRun git push origin trunk by hand.\nEOF\npython3 - <<'EOF'\nprint('done')\nEOF",
+    "bash <<'EOF'\nnpm test\nEOF\ngit push origin feature/x",
+    "git push origin feature/x; python3 <<< 'print(1)'",
+    `node - <<'EOF'\n${collects}\nEOF`,
+    `node -e 'const out = []; out.push(require("child_process").execSync("git log"))'`,
+    `node - <<'EOF'\nimport { sum } from "./digits.js";\nconst reports = [];\nreports.push(sum("git"));\nEOF`,
+    "bash -euo pipefail <<'EOF'\nnpm test\nEOF\ngit push origin feature/x",
+  ]);
+  expectBlocked(
+    cwd,
+    [
+      "python3 - <<'EOF'\nimport os\nos.system('git push origin trunk')\nEOF",
+      "python3 <<< \"import os; os.system('git push origin trunk')\"",
+      "bash <<'EOF'\ngit push origin trunk\nEOF",
+      // Text that takes the push from somewhere else in the command.
+      "CMD='git push origin trunk' bash <<'EOF'\n$CMD\nEOF",
+      "export CMD='git push origin trunk'; python3 - <<'EOF'\nimport os\nos.system(os.environ['CMD'])\nEOF",
+      "python3 - 'git push origin trunk' <<'EOF'\nimport os, sys\nos.system(sys.argv[1])\nEOF",
+      "bash -s 'git push origin trunk' <<'EOF'\neval \"$1\"\nEOF",
+      "git status && python3 - <<'EOF'\nimport subprocess\nfor step in ('add -A', 'push origin trunk'):\n    subprocess.run(f'git {step}', shell=True)\nEOF",
+      `node - <<'EOF'\nconst steps = [["push", "origin", "trunk"]];\nfor (const step of steps) execFileSync("git", step);\nEOF`,
+      "python3 - push origin trunk <<'EOF'\nimport subprocess, sys\nsubprocess.run(['git', *sys.argv[1:]])\nEOF",
+      "export STEP='push origin trunk'; python3 - <<'EOF'\nimport os\nos.system('git ' + os.getenv('STEP'))\nEOF",
+      "export STEP='push origin trunk'; node - <<'EOF'\nexecSync('git ' + process.env.STEP)\nEOF",
+      // Options and arguments that leave the program on stdin.
+      "bash -euo pipefail <<'EOF'\ngit push origin trunk\nEOF",
+      "bash -O extglob <<'EOF'\ngit push origin trunk\nEOF",
+      "bash /dev/stdin <<'EOF'\ngit push origin trunk\nEOF",
+      "python3 - trunk <<'EOF'\nimport subprocess, sys\nsubprocess.run(['git', 'push', 'origin', sys.argv[1]])\nEOF",
+      "python3 -X utf8 <<'EOF'\nimport os\nos.system('git push origin trunk')\nEOF",
+      "python3 -W ignore - <<'EOF'\nimport os\nos.system('git push origin trunk')\nEOF",
+      ...["--input-type module", "-r ./x.js", "--import ./x.js", "--title job", "--unhandled-rejections strict"].map(
+        (option) => `node ${option} - <<'EOF'\nexecSync('git push origin trunk')\nEOF`,
+      ),
+      ...["-I lib", "-C .", "-E UTF-8"].map((option) => `ruby ${option} <<'EOF'\nsystem "git push origin trunk"\nEOF`),
+      "bash --rcfile ./rc <<'EOF'\ngit push origin trunk\nEOF",
+      "bash +o histexpand <<'EOF'\ngit push origin trunk\nEOF",
+      "perl - push origin trunk <<'EOF'\nsystem('git', @ARGV)\nEOF",
+      "perl - push origin trunk <<'EOF'\nsystem('git', shift, shift, shift)\nEOF",
+      // A stdin the guard does not see, even next to one it does.
+      "echo 'git push origin trunk' | bash 3<<'EOF'\nnpm test\nEOF",
+      "echo 'git push origin trunk' > run.sh; bash <<'EOF' < run.sh\nnpm test\nEOF",
+      "exec 3< run.sh; echo 'git push origin trunk' > run.sh; bash <<'EOF' 0>&3\nnpm test\nEOF",
+      "echo 'git push origin trunk' | bash 0<<'EOF' 0<&4\nnpm test\nEOF",
+      // A git library's push method.
+      "bash <<'A' <<'B'\nnpm test\nA\ngit push origin trunk\nB",
+      "bash <<< 'npm test' <<'A'\ngit push origin trunk\nA",
+      "bash <<'A' <<'B'\ngit push origin trunk\nA\nnpm test\nB",
+      "bash <<'A' <<< 'npm test'\ngit push origin trunk\nA",
+      "echo 'git push origin trunk' | bash <<'A'\nnpm test\nA",
+      "export CMD='git push origin trunk'; bash <<'EOF'\nprintenv CMD | sh\nEOF",
+      "echo 'git push origin trunk' > env.sh; export BASH_ENV=env.sh; bash <<'EOF'\nnpm test\nEOF",
+      `node - <<'EOF'\nrequire("simple-git")().push("origin", "trunk");\nEOF`,
+      `node - <<'EOF'\nconst client = require("./my-git");\nclient.push("origin", "trunk");\nEOF`,
+      `node - <<'EOF'\nconst client = [require("./my-git")()][0];\nclient.push("origin", "trunk");\nEOF`,
+      `node - <<'EOF'\nlet client = [];\nclient = require("./my-git")();\nclient.push("origin", "trunk");\nEOF`,
+      `node - <<'EOF'\nconst out = [];\nrequire("./my-git")().push("origin", "trunk");\nEOF`,
+      `node - <<'EOF'\nconst out = [];\nrequire("./git").out.push("origin", "trunk");\nEOF`,
+      `node --input-type=module - <<'EOF'\nimport repo from "isomorphic-git";\nrepo.push({ ref: "trunk" });\nEOF`,
+      `node - <<'EOF'\nrequire(process.cwd() + "/node_modules/simple-git")().push("origin", "trunk");\nEOF`,
+      `node - <<'EOF'\nconst git = require("./lib/vcs");\ngit.push("origin", "trunk");\nEOF`,
+      `node - <<'EOF'\nconst { Remote } = require("nodegit");\nremote.push(["refs/heads/trunk"]);\nEOF`,
+      ...["repo", "repo?", "gitRepo", "repository", "simpleGit", "git()"].map(
+        (receiver) => `node - <<'EOF'\nimport { repo } from "./git.js";\n${receiver}.push("origin", "trunk");\nEOF`,
+      ),
+      "python3 - <<'EOF'\nimport pygit2\npygit2.Repository('.').remotes['origin'].push(['refs/heads/trunk'])\nEOF",
+      "python3 - <<'EOF'\nfrom dulwich import porcelain\nporcelain.push('.', 'origin', 'trunk')\nEOF",
+      "python3 - <<'EOF'\nimport git\ngit.Repo('.').remotes.origin.push('trunk')\nEOF",
+      `node - <<'EOF'\nout.push(execFileSync("git", ["push", "origin", "trunk"]));\nEOF`,
+    ],
+    UNRESOLVED,
+  );
+});
+
 test("expands git aliases from the repository's configuration", (t) => {
   const cwd = repository(t);
   git(cwd, "config", "alias.p", "push");
@@ -612,6 +692,15 @@ test("blocks a push it cannot finish analysing", (t) => {
   const nested = (inner) => `echo ${"$(".repeat(100000)}${inner}${")".repeat(100000)}`;
   expectBlocked(cwd, [nested("git push origin feature/x")], UNRESOLVED);
   expectAllowed(cwd, [nested("true")]);
+});
+
+test("reads a large program from stdin in linear time", (t) => {
+  const cwd = repository(t);
+  const program = (text) => `node - <<'EOF'\n${text}\nEOF\n`;
+  for (const text of [`// from${" ".repeat(300000)}x`, `const out = [];\n${"out.push(git);\n".repeat(40000)}`, `const ${" ".repeat(300000)}`, "const a:".repeat(40000), "const a = [".repeat(40000), "git ".repeat(200000), "push ".repeat(200000)]) {
+    expectAllowed(cwd, [program(text)]);
+    expectBlocked(cwd, [`${program(text)}git push origin trunk`], DEFAULT_BRANCH);
+  }
 });
 
 test("checks brace expansion in linear time", (t) => {

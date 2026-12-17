@@ -102,7 +102,7 @@ below).
 | --- | --- | --- |
 | `agents/quality-reviewer`, `spec-reviewer`, `standards-reviewer` | Review lenses run with `Read`, `Grep`, and `Glob` only, so they cannot edit, run commands, or start another skill; the quality reviewer preloads its skill | `reviewing-change` dispatches a fresh subagent told to stay read-only |
 | `hooks/guard-review.mjs` (`UserPromptSubmit`, `PostToolUse` on Skill and agent calls, `SubagentStop`, `Stop`) | A turn that runs `reviewing-change` without all three reviewer agents is sent back once to dispatch the missing ones; a review that ends its turn without dispatching any of them, such as to ask for its scope, is required once more after the next prompt | `reviewing-change` dispatches the reviewers for every diff, whatever its size |
-| `hooks/guard-push.mjs` (`PreToolUse` on Bash) | A push to the remote's default branch, `--all`, `--mirror`, or a matching refspec is blocked, and so is any push the hook cannot resolve, such as one inside `bash -c` or `$(...)`; Claude is told to push explicitly with `git push <remote> <branch>` | `shipping-change` forbids pushing to the default branch |
+| `hooks/guard-push.mjs` (`PreToolUse` on Bash) | A push to the remote's default branch, `--all`, `--mirror`, or a matching refspec is blocked, and so is any push the hook cannot resolve, such as one inside `bash -c` or `$(...)`, or a script that mentions one; Claude is told to push explicitly with `git push <remote> <branch>` | `shipping-change` forbids pushing to the default branch |
 
 Turn the push guard off for one installation with the plugin's
 `guard_default_branch` option (`/config`).
@@ -112,7 +112,14 @@ within its 8-second budget, which ends before the hook's 10-second timeout. It
 lets a command through when it cannot start at all, for example with no `node`
 on `PATH`, when its input is not valid hook JSON, or when a git alias it could
 not read in time hides a push. `onFailure: "block"` would close the first case
-but block every Bash call, not only pushes, so it is left unset. `guard-review`
+but block every Bash call, not only pushes, so it is left unset. A script that a
+shell or interpreter reads from stdin is blocked when it mentions both `git` and
+`push`, even in a comment or a string; in Node, `.push(` does not count on an
+array the script declares with `const`, as in `const out = []`. The guard looks only at that script and its arguments when the
+command's own heredoc or here-string shows all of it, and at the whole command
+otherwise, such as when the script comes through a pipe or uses `$`, `argv`, or
+the environment. It does not read script files, including one the same command
+writes, nor what a script takes from one. `guard-review`
 fails open on an internal error so a bug in it never traps a turn.
 
 The hooks are a seatbelt, not the guarantee: keep branch protection or a ruleset
@@ -126,13 +133,16 @@ Codex follows a user's request for `Co-authored-by` over the
 `git commit`, `commit-tree`, `merge`, or `interpret-trailers --in-place` carrying
 `Co-authored-by`, `Co-developed-by`, `Assisted-by`, `Generated-by`,
 `Claude-Session`, or a "Generated with Claude Code" or "Codex" line, whether it is
-written inline, in a heredoc, piped in, or in a `-F` or `-c commit.template`
-message file, including one written earlier in the same command. A message file
-it cannot locate, such as `-F "$MSG"`, stops the commit. It does not read a
-message reused from an existing commit (`-C`, `--amend` without `-m`) or a
-template set in git config, since a commit made under the guard already passed
-it. Claude Code follows the skill text, so the plugin does not register this
-hook.
+written inline, in a heredoc, piped in, printed by `$(cat <file>)`, kept in a
+variable the same command sets, or in a `-F` or `-c commit.template` message
+file, including one written earlier in the same command. A message file it cannot
+locate, such as `-F "$MSG"`, stops the commit. It does not read a message reused
+from an existing commit (`-C`, `--amend` without `-m`) or a template set in git
+config, since a commit made under the guard already passed it. It also does
+not see what another program or a shell function prints or receives, a variable
+set outside the command, or the file behind a variable or a `v$(cat <file>)`
+fragment when it cannot locate that file. Claude Code follows the skill text, so
+the plugin does not register this hook.
 
 Add it to `~/.codex/hooks.json` with the absolute path of your installed copy
 (this one is for `--install-global` with your home directory), then approve it

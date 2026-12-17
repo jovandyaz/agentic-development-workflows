@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.17.0] - 2026-12-17
+
+- The commit guard follows a trailer through the shell instead of matching
+  neighboring commands. It sees a message printed by `$(cat file)`, backticks, or
+  `<(cat file)`, kept in a variable or array the same command sets, given to or
+  printed by a group or loop, or read after `exec < file`, and it checks commits
+  inside `$(...)` and shell heredocs. Comments, arithmetic, and quotes inside a
+  substitution no longer hide the commit that follows.
+- The commit guard allows clean messages it used to block, such as
+  `git commit -F - < <(cat file)` or a piped message whose trailer `sed` or
+  `grep -v` removes. It now blocks a message printed from a file it cannot
+  locate, such as `-m "$(cat "$FILE")"`, as it does for `-F`.
+- The push guard no longer blocks an interpreter or shell whose whole program is
+  in its own heredoc or here-string and does not mention a push, even when
+  another part of the command does. A program that uses `$`, `argv`, or the
+  environment is still checked together with the whole command. In a Node
+  program, `.push(` no longer counts as a push on an array the program declares.
+- The push guard also checks a program on stdin after an option with a value or
+  an argument, such as `bash -euo pipefail <<'EOF'` or `python3 - main <<'EOF'`,
+  and one that names `push` before `git`.
+- `reviewing-change` checks that every stage ran, the Superpowers review
+  included, before it writes the report.
+- `verifying-change` no longer restates the steps of
+  `verification-before-completion`.
+- The pinned Superpowers revision is 7.1.0.
+
 ## [0.16.1] - 2026-12-16
 
 - The commit guard reads `-F /dev/stdin`, `/dev/fd/0`, and `/proc/self/fd/0`

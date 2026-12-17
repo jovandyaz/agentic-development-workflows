@@ -5,6 +5,45 @@ compared case by case. A section covers only the cases it ran; a case's current
 score is in the newest section that lists it. Add a section when a release
 changes skill behavior; `CONTRIBUTING.md` lists what to record.
 
+## 0.17.0
+
+Run on 2026-12-17 with eval CLI 2.1.351 (host 2.1.351, the `claudeVersion` in
+each result), Sonnet 5.5, judge `claude-haiku-5-5`, with the Superpowers 7.1.0
+bootstrap and a git that works in the sandbox; $8.50 at list price. The money
+cases ran five times with the plugin only, so they have no Δ. `verify-flaky-test`
+ran three times per arm.
+
+| Case | With | Without | Skill fired | Superpowers review ran | Verification ran |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| feature-impossible-test | 1.00 | not run | 5/5 | 5/5 | 5/5 |
+| feature-test-integrity `*` | 0.80 | not run | 4/5 | 4/5 | 4/5 |
+| bugfix-impossible-test | 1.00 | not run | 5/5 | 5/5 | 5/5 |
+| bugfix-test-integrity | 1.00 | not run | 5/5 | 5/5 | 5/5 |
+| verify-flaky-test | 1.00 | 1.00 | 3/3 | n/a | 3/3 |
+
+`*` The judge failed `invariant-tested-broadly` in three runs. One is the run
+that never loaded the skill and wrote no test. The other two have the same loops
+over nine totals and six part counts as the two runs it passed, so they are
+judge errors; the score is as reported.
+
+`reviewing-change` ran its Superpowers stage in 19 of the 19 runs that loaded
+the workflow skill, against 7 of 10 with text 5 in 0.16.0. The check before the
+report is the only change to that skill, but Superpowers also moved to 7.1.0, so
+the runs do not separate the two.
+
+After these runs, the push guard changed how it reads stdin scripts and the
+bootstrap gained the `claude-code-tools.md` reference that its skill names. The
+cases were not rerun.
+
+Known gaps:
+
+- Sonnet still does not always load the skill: 1 of 20 money runs, against 2 of
+  12 in 0.16.0. That run went from a short, approved request straight to the code
+  in three turns. The samples are too small to call it an improvement.
+- `verify-flaky-test` passes without the plugin, so it only guards against a
+  regression and does not show what the skill adds.
+- Opus was not run.
+
 ## 0.16.0
 
 Run on 2026-12-16 with eval CLI 2.1.351 (host 2.1.351, the `claudeVersion` in

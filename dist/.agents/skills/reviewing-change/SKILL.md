@@ -4,7 +4,7 @@ description: Use when reviewing a pull request, branch, commit range, staged cha
 license: MIT
 metadata:
   author: jovandyaz
-  version: "0.16.1"
+  version: "0.17.0"
 ---
 
 # Reviewing A Change
@@ -222,6 +222,11 @@ installed, or it fails or times out, continue and list "cross-vendor lens
 unavailable: <reason>" under verification gaps.
 
 ## Synthesis
+
+Before writing the report, check that every stage this depth requires ran:
+`assessing-code-quality`, `requesting-code-review` loaded as a skill, and the
+spec and standards reviewers. The spec and standards reviewers do not replace
+the Superpowers review. Run a missing stage now and write the report afterwards.
 
 Start from what Evidence and refutation produced: confirmed findings, open
 questions, and refuted findings. Deduplicate only findings with the same cause
