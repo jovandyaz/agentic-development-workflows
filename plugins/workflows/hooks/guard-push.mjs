@@ -77,8 +77,7 @@ function scan(text, start, nested, depth) {
   let substitutions = [];
   let heredocs = [];
   // null marks a source this parser cannot see.
-  let stdin = null;
-  let otherInput = false;
+  let inputs = [];
   let descriptor = "";
   let word = "";
   let started = false;
@@ -104,18 +103,16 @@ function scan(text, start, nested, depth) {
       const heredoc = redirect === "<<" || redirect === "<<-";
       const input = { text: redirect === "<<<" ? word : null };
       if (heredoc) heredocs.push({ delimiter: word, tabs: redirect === "<<-", expands: !quoted, input });
-      if (descriptor === "" || descriptor === "0") stdin = input;
-      else otherInput = true;
-    } else if (descriptor === "0") stdin = { text: null };
+      inputs.push(descriptor === "" || descriptor === "0" ? input : { text: null });
+    } else if (descriptor === "0") inputs.push({ text: null });
     redirect = null;
     clear();
   };
   const endCommand = (operator) => {
     endWord();
     redirect = null;
-    if (words.length > 0 || substitutions.length > 0) commands.push({ words, substitutions, operator, stdin: otherInput ? null : stdin });
-    stdin = null;
-    otherInput = false;
+    if (words.length > 0 || substitutions.length > 0) commands.push({ words, substitutions, operator, inputs });
+    inputs = [];
     words = [];
     substitutions = [];
   };
@@ -234,13 +231,14 @@ export function pushCommands(command, cwd, run = gitRunner(Date.now() + BUDGET_M
   const isBuiltin = (name) => (builtins ??= new Set((run(null, ["--list-cmds=builtins"]) ?? "").split(/\r?\n/))).has(name);
   const hides = (text, depth) => walk(parse(text, depth + 1), null, depth + 1).length > 0;
 
-  const hidesPush = (program, name, args, stdin, depth) => {
+  const hidesPush = (program, name, args, inputs, depth) => {
     if (name === undefined || PRINTERS.has(program)) return false;
     if (program === "eval") return hides(args.join(" "), depth);
     // A shell or interpreter reading stdin runs text this parser only saw as data, so a mention of a push counts:
     // in that text when its redirections show all of it, and otherwise anywhere in the command.
-    const script = stdin?.text ?? null;
-    const visible = script !== null && !READS_ELSEWHERE.test(script) && !/\bBASH_ENV\b/.test(command);
+    // zsh runs every input of a command, the pipe included, where bash runs only the last one.
+    const script = inputs.map(({ text }) => text).join("\n");
+    const visible = inputs.length > 0 && inputs.every(({ text }) => text !== null) && !READS_ELSEWHERE.test(script) && !/\bBASH_ENV\b/.test(command);
     const operands = programOperands(program, args);
     const readsStdin = () => mentionsPush(program, visible ? [...args, script].join("\n") : command);
     const takesStdin = operands.length === 0 || STDIN.test(operands[0]);
@@ -307,7 +305,7 @@ export function pushCommands(command, cwd, run = gitRunner(Date.now() + BUDGET_M
           if (push) pushes.push(push);
           const moved = headAfter(invocation);
           if (moved !== undefined) head = moved;
-        } else if (hidesPush(program, name, args, command.stdin, depth)) pushes.push(HIDDEN);
+        } else if (hidesPush(program, name, args, /^\|&?$/.test(previous?.operator) ? [] : command.inputs, depth)) pushes.push(HIDDEN);
       }
       previous = command;
     }

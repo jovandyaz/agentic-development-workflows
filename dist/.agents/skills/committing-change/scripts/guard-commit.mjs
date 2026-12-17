@@ -261,7 +261,7 @@ const unquote = (word) =>
   );
 
 function splitRedirections({ shell, bodies }) {
-  let input;
+  const inputs = [];
   let heredoc = 0;
   const outputs = [];
   const command = shell.replace(REDIRECTION, (match, quoted, descriptor, operator, word) => {
@@ -271,10 +271,10 @@ function splitRedirections({ shell, bodies }) {
       const stdout = operator.startsWith("&") || (descriptor ?? "1") === "1";
       if (operator !== ">&" || !/^(?:\d+|-)$/.test(word)) outputs.push({ word, stdout, appends: operator.includes(">>") });
       else if (stdout && word !== "1") outputs.push({ word: "/dev/null", stdout });
-    } else if (Number(descriptor ?? 0) === 0 && !(operator === "<&" && word === "0")) input = { operator, word, body };
+    } else if (Number(descriptor ?? 0) === 0 && !(operator === "<&" && word === "0")) inputs.push({ operator, word, body });
     return " ";
   });
-  return { command, input, outputs };
+  return { command, inputs, outputs };
 }
 
 function findProgram(words) {
@@ -358,14 +358,14 @@ function evaluate(list, scope) {
     const inner = feedsNext ? fork(scope) : scope;
     const { conditional } = inner;
     inner.conditional ||= node.separator === "||" || (node.separator === "&&" && isTest(list[index - 1]));
-    previous = (node.list ? evaluateGroup : evaluateCommand)(node, inner, isPipe(node.separator) ? previous : scope.stdin);
+    previous = (node.list ? evaluateGroup : evaluateCommand)(node, inner, isPipe(node.separator) ? previous : scope.stdin, feedsNext);
     inner.conditional = conditional;
     if (!feedsNext) printed.add(previous);
   }
   return worst([...printed]);
 }
 
-function evaluateGroup({ kind, list, tail }, scope, stdin) {
+function evaluateGroup({ kind, list, tail }, scope, stdin, piped) {
   const redirected = tail && expandCommand(tail, scope, stdin);
   const inner = kind === "(" ? fork(scope) : scope;
   const { stdin: outerStdin, conditional } = inner;
@@ -374,20 +374,21 @@ function evaluateGroup({ kind, list, tail }, scope, stdin) {
   const printed = evaluate(list, inner);
   inner.stdin = outerStdin;
   inner.conditional = conditional;
-  return redirected ? writeOutputs(redirected.outputs, printed, scope) : printed;
+  return redirected ? writeOutputs(redirected.outputs, printed, scope, piped) : printed;
 }
 
-function evaluateCommand(segment, scope, stdin) {
+function evaluateCommand(segment, scope, stdin, piped) {
   const command = expandCommand(segment, scope, stdin);
-  return writeOutputs(command.outputs, runCommand(command), scope);
+  return writeOutputs(command.outputs, runCommand(command), scope, piped);
 }
 
+// zsh reads every input of a command, the pipe included, where bash keeps only the last one.
 function expandCommand(segment, scope, stdin) {
-  const { command, input, outputs } = splitRedirections(segment);
+  const { command, inputs, outputs } = splitRedirections(segment);
   const substitutions = segment.substitutions.map((list) => evaluate(list, { ...fork(scope), stdin }));
   const raw = rawWords(command);
-  const expanded = { segment, scope, substitutions, raw, words: raw.map(unquote), outputs, redirected: input !== undefined, stdin };
-  if (input) expanded.stdin = inputTaint(input, expanded);
+  const expanded = { segment, scope, substitutions, raw, words: raw.map(unquote), outputs, redirected: inputs.length > 0, stdin };
+  if (expanded.redirected) expanded.stdin = worst([...inputs.map((input) => inputTaint(input, expanded)), onlyTrailer(stdin)]);
   return expanded;
 }
 
@@ -428,10 +429,11 @@ function diskTaint(path, cache) {
   return cache.get(path);
 }
 
-function writeOutputs(outputs, printed, scope) {
+// zsh sends the output to the pipe as well as to the file, where bash sends it only to the file.
+function writeOutputs(outputs, printed, scope, piped) {
   for (const { word, stdout, appends } of outputs) writeFile(unquote(word), stdout ? printed : null, appends, scope);
   const last = outputs.filter(({ stdout }) => stdout).at(-1);
-  return !last || mayReachStdout(unquote(last.word), scope.directory) ? printed : null;
+  return !last || piped || mayReachStdout(unquote(last.word), scope.directory) ? printed : null;
 }
 
 function mayReachStdout(path, directory) {
@@ -560,7 +562,7 @@ function parseScript(script, state) {
 
 function runShell({ segment, scope, stdin, redirected }, name) {
   // The inner shell sees the substitutions written out, so its script comes from the source text.
-  const { command, input } = splitRedirections({ shell: segment.text, bodies: [] });
+  const { command, inputs } = splitRedirections({ shell: segment.text, bodies: [] });
   const words = rawWords(command).map(unquote);
   const args = words.slice(findProgram(words).start);
   if (name === "eval") {
@@ -573,7 +575,7 @@ function runShell({ segment, scope, stdin, redirected }, name) {
   const flag = args.findIndex((arg) => /^-[a-z]*c[a-z]*$/.test(arg));
   if (flag >= 0) return evaluate(parseScript(args.slice(flag + 1).find((arg) => !/^[-+]/.test(arg)) ?? "", scope.state), { ...fork(scope), stdin });
   if (!redirected) return null;
-  const script = segment.bodies.at(-1)?.text ?? (input?.operator === "<<<" ? unquote(input.word) : "");
+  const script = [...segment.bodies.map(({ text }) => text), ...inputs.filter(({ operator }) => operator === "<<<").map(({ word }) => unquote(word))].join("\n");
   return evaluate(parseScript(script, scope.state), { ...fork(scope), stdin: null });
 }
 
@@ -598,7 +600,7 @@ function runGit(command, start, inputBecomesArguments) {
 }
 
 export function blockedCommit(command, cwd) {
-  if (!command.includes("git")) return null;
+  if (!command.replace(/\\\n|[\\'"]/g, "").includes("git")) return null;
   const state = { reason: null, sawGit: false, budget: command.length + NESTED_SHELL_BUDGET, disk: new Map() };
   try {
     evaluate(parse(command), { directory: cwd, variables: Object.create(null), files: new Map(), stdin: null, conditional: false, state });

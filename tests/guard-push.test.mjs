@@ -354,8 +354,6 @@ test("an interpreter's program counts only when its own text can push", (t) => {
     `node -e 'const out = []; out.push(require("child_process").execSync("git log"))'`,
     `node - <<'EOF'\nimport { sum } from "./digits.js";\nconst reports = [];\nreports.push(sum("git"));\nEOF`,
     "bash -euo pipefail <<'EOF'\nnpm test\nEOF\ngit push origin feature/x",
-    "bash <<'A' <<'B'\n# git push origin trunk\nA\nnpm test\nB",
-    "bash <<'A' <<< 'npm test'\n# git push origin trunk\nA",
   ]);
   expectBlocked(
     cwd,
@@ -396,6 +394,9 @@ test("an interpreter's program counts only when its own text can push", (t) => {
       // A git library's push method.
       "bash <<'A' <<'B'\nnpm test\nA\ngit push origin trunk\nB",
       "bash <<< 'npm test' <<'A'\ngit push origin trunk\nA",
+      "bash <<'A' <<'B'\ngit push origin trunk\nA\nnpm test\nB",
+      "bash <<'A' <<< 'npm test'\ngit push origin trunk\nA",
+      "echo 'git push origin trunk' | bash <<'A'\nnpm test\nA",
       "export CMD='git push origin trunk'; bash <<'EOF'\nprintenv CMD | sh\nEOF",
       "echo 'git push origin trunk' > env.sh; export BASH_ENV=env.sh; bash <<'EOF'\nnpm test\nEOF",
       `node - <<'EOF'\nrequire("simple-git")().push("origin", "trunk");\nEOF`,

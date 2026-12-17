@@ -246,6 +246,14 @@ test("a trailer that reaches the message through the shell is blocked", (t) => {
     `cat msg.txt > /dev/stdou[t] | ${commit}`,
     ...(process.platform === "win32" ? [] : [`cat msg.txt > ${relative(cwd, "/dev/stdout")} | ${commit}`, `cat msg.txt > link | ${commit}`]),
     `${"bash -c :\n".repeat(101)}git 'commit' -m 'fix: x' -m 'Co-authored-by: C <c@x>'`,
+    // zsh reads every input and feeds both a file and a pipe.
+    `${commit} < msg.txt < clean.txt`,
+    `${commit} <<'A' <<'B'\n${body}\nA\nfix: x\nB`,
+    `cat msg.txt | ${commit} < clean.txt`,
+    `cat msg.txt > new.txt | ${commit}`,
+    `bash <<'A' <<'B'\ngit commit -F msg.txt\nA\necho hi\nB`,
+    "g\"\"it commit -F msg.txt",
+    "gi\\\nt commit -F msg.txt",
     // Text the parser must step over.
     `cat msg.txt | # the message\n${commit}`,
     `cat msg.txt |\n# the message\n${commit}`,
@@ -278,7 +286,6 @@ test("a clean message that reaches the commit through the shell is allowed", (t)
     "git commit -m \"$(cat <<'EOF'\nfix: don't stop (ever)\nEOF\n)\" && git status",
     "git commit -F <(cat clean.txt)",
     `${commit} < <(cat clean.txt)`,
-    `cat msg.txt | ${commit} < clean.txt`,
     `cat msg.txt; { cat clean.txt; echo; } | ${commit}`,
     `{ cat msg.txt; }\ncat clean.txt | ${commit}`,
     `cat clean.txt | { ${commit}; }`,
