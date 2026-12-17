@@ -115,34 +115,35 @@ not read in time hides a push. `onFailure: "block"` would close the first case
 but block every Bash call, not only pushes, so it is left unset. A script that a
 shell or interpreter reads from stdin is blocked when it mentions both `git` and
 `push`, even in a comment or a string; in Node, `.push(` does not count on an
-array the script declares with `const`, as in `const out = []`. The guard looks only at that script and its arguments when the
-command's own heredoc or here-string shows all of it, and at the whole command
-otherwise, such as when the script comes through a pipe or uses `$`, `argv`, or
-the environment. It does not read script files, including one the same command
-writes, nor what a script takes from one. `guard-review`
-fails open on an internal error so a bug in it never traps a turn.
+array the script declares, as in `const out = []`, and never sets to anything
+else. The guard looks only at that script and its arguments when the command's
+own heredoc or here-string shows all of it, and at the whole command otherwise,
+such as when the script comes through a pipe or uses `$`, `argv`, or the
+environment. It does not read script files, including one the same command
+writes, nor what a script takes from one. `guard-review` fails open on an
+internal error so a bug in it never traps a turn.
 
 The hooks are a seatbelt, not the guarantee: keep branch protection or a ruleset
 on the default branch, which the remote enforces however a push is written.
 
 ### Commit attribution in Codex CLI
 
-Codex follows a user's request for `Co-authored-by` over the
-`committing-change` text, so the skill ships
-`committing-change/scripts/guard-commit.mjs`, a `PreToolUse` hook that blocks a
-`git commit`, `commit-tree`, `merge`, or `interpret-trailers --in-place` carrying
-`Co-authored-by`, `Co-developed-by`, `Assisted-by`, `Generated-by`,
-`Claude-Session`, or a "Generated with Claude Code" or "Codex" line, whether it is
-written inline, in a heredoc, piped in, printed by `$(cat <file>)`, kept in a
-variable the same command sets, or in a `-F` or `-c commit.template` message
-file, including one written earlier in the same command. A message file it cannot
-locate, such as `-F "$MSG"`, stops the commit. It does not read a message reused
-from an existing commit (`-C`, `--amend` without `-m`) or a template set in git
-config, since a commit made under the guard already passed it. It also does
-not see what another program or a shell function prints or receives, a variable
-set outside the command, or the file behind a variable or a `v$(cat <file>)`
-fragment when it cannot locate that file. Claude Code follows the skill text, so
-the plugin does not register this hook.
+Codex follows a user's request for `Co-authored-by` over the `committing-change`
+text, so the skill ships `committing-change/scripts/guard-commit.mjs`, a
+`PreToolUse` hook that blocks a `git commit`, `commit-tree`, `merge`, or
+`interpret-trailers --in-place` carrying `Co-authored-by`, `Co-developed-by`,
+`Assisted-by`, `Generated-by`, `Claude-Session`, or a "Generated with Claude
+Code" or "Codex" line, whether it is written inline, in a heredoc, piped in, in
+a script piped into a shell, printed by `$(cat <file>)`, kept in a variable the
+same command sets, or in a `-F` or `-c commit.template` message file, including
+one written earlier in the same command. A message file it cannot locate, such
+as `-F "$MSG"`, stops the commit. It does not read a message reused from an
+existing commit (`-C`, `--amend` without `-m`) or a template set in git config,
+since a commit made under the guard already passed it. It also does not see what
+another program or a shell function prints or receives, a variable set outside
+the command, or the file behind a variable or a `v$(cat <file>)` fragment when
+it cannot locate that file. Claude Code follows the skill text, so the plugin
+does not register this hook.
 
 Add it to `~/.codex/hooks.json` with the absolute path of your installed copy
 (this one is for `--install-global` with your home directory), then approve it

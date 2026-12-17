@@ -352,6 +352,9 @@ test("an interpreter's program counts only when its own text can push", (t) => {
     "git push origin feature/x; python3 <<< 'print(1)'",
     `node - <<'EOF'\n${collects}\nEOF`,
     `node -e 'const out = []; out.push(require("child_process").execSync("git log"))'`,
+    `node - <<'EOF'\nlet out = [];\nout.push(execFileSync("git", ["log"]));\nout = [];\nEOF`,
+    `node - <<'EOF'\nvar out = new Array();\nout.push(execFileSync("git", ["log"]));\nEOF`,
+    `node - <<'EOF'\nconst rows = [["a", 1], ["b", 2]];\nrows.push(["git", 3]);\nEOF`,
     `node - <<'EOF'\nimport { sum } from "./digits.js";\nconst reports = [];\nreports.push(sum("git"));\nEOF`,
     "bash -euo pipefail <<'EOF'\nnpm test\nEOF\ngit push origin feature/x",
   ]);
@@ -402,6 +405,7 @@ test("an interpreter's program counts only when its own text can push", (t) => {
       `node - <<'EOF'\nrequire("simple-git")().push("origin", "trunk");\nEOF`,
       `node - <<'EOF'\nconst client = require("./my-git");\nclient.push("origin", "trunk");\nEOF`,
       `node - <<'EOF'\nconst client = [require("./my-git")()][0];\nclient.push("origin", "trunk");\nEOF`,
+      `node - <<'EOF'\nlet client = [];\nclient ??= require("./my-git")();\nclient.push("origin", "trunk");\nEOF`,
       `node - <<'EOF'\nlet client = [];\nclient = require("./my-git")();\nclient.push("origin", "trunk");\nEOF`,
       `node - <<'EOF'\nconst out = [];\nrequire("./my-git")().push("origin", "trunk");\nEOF`,
       `node - <<'EOF'\nconst out = [];\nrequire("./git").out.push("origin", "trunk");\nEOF`,
@@ -697,7 +701,7 @@ test("blocks a push it cannot finish analysing", (t) => {
 test("reads a large program from stdin in linear time", (t) => {
   const cwd = repository(t);
   const program = (text) => `node - <<'EOF'\n${text}\nEOF\n`;
-  for (const text of [`// from${" ".repeat(300000)}x`, `const out = [];\n${"out.push(git);\n".repeat(40000)}`, `const ${" ".repeat(300000)}`, "const a:".repeat(40000), "const a = [".repeat(40000), "git ".repeat(200000), "push ".repeat(200000)]) {
+  for (const text of [`// from${" ".repeat(300000)}x`, `const out = [];\n${"out.push(git);\n".repeat(40000)}`, `// git\nconst ${" ".repeat(300000)}`, `// git\n${"const a:".repeat(40000)}`, `// git\n${"const a = [".repeat(40000)}`, `// git\n${"let a = [[".repeat(40000)}`, `// git\nlet a = [${"[]".repeat(100000)}`, "git ".repeat(200000), "push ".repeat(200000)]) {
     expectAllowed(cwd, [program(text)]);
     expectBlocked(cwd, [`${program(text)}git push origin trunk`], DEFAULT_BRANCH);
   }
