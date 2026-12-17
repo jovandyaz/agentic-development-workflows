@@ -68,11 +68,13 @@ test("descriptions name the situations a user asks about, not the skill's own ga
   const quality = description("assessing-code-quality");
   assert.doesNotMatch(quality, /changed code/);
   assert.match(quality, /split, extract, or refactor/);
+  const feature = description("developing-feature");
   assert.match(
-    description("developing-feature"),
-    /making tests that already specify new behavior pass/,
+    feature,
+    /^Use when (?:[^,.]+, )*making tests that already specify new behavior pass[,.]/,
     "without it, a feature whose tests are already on the branch never loads the skill",
   );
+  assert.doesNotMatch(feature, /\bnot\b/);
 });
 
 test("reviewing-change runs assessing-code-quality before every other review lens", () => {
