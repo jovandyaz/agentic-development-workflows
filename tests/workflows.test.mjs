@@ -1341,6 +1341,7 @@ test("feature and bug evals run with the Superpowers bootstrap a real install ha
     "hooks/run-hook.cmd": "9a71119d075d9fd39c1040b8650dcddf6fb8667d",
     "hooks/session-start": "b2731ef3583d78b34ed3a82496257ddfa8a92dad",
     "skills/using-superpowers/SKILL.md": "069d578445805a28b8dacbf70cdf045e1673def0",
+    "skills/using-superpowers/references/claude-code-tools.md": "0ee4b5f3165bbaeb5d4095dc0d7e245e534c861e",
   };
   for (const [file, blob] of Object.entries(upstreamBlobs)) {
     const content = readFileSync(join(bootstrap, file));
@@ -1408,7 +1409,11 @@ test("the flaky eval case hides its failure behind the repository's own retry", 
   const cwd = mkdtempSync(join(tmpdir(), "flaky-case-"));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   const fixture = join(root, "plugins", "workflows", "evals", "verifying-change", "verify-flaky-test", "fixture.sh");
-  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => name !== "NODE_TEST_CONTEXT" && !name.startsWith("GIT_")));
+  const env = {
+    ...Object.fromEntries(Object.entries(process.env).filter(([name]) => name !== "NODE_TEST_CONTEXT" && !name.startsWith("GIT_"))),
+    GIT_CONFIG_GLOBAL: "/dev/null",
+    GIT_CONFIG_NOSYSTEM: "1",
+  };
   const setup = spawnSync("bash", ["-s"], { cwd, env, input: readFileSync(fixture), encoding: "utf8" });
   assert.equal(setup.status, 0, setup.stderr);
   const run = () => spawnSync(process.execPath, ["scripts/run-tests.mjs"], { cwd, env, encoding: "utf8" });
