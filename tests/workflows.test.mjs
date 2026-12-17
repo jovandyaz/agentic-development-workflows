@@ -74,7 +74,7 @@ test("descriptions name the situations a user asks about, not the skill's own ga
     /^Use when (?:[^,.]+, )*making tests that already specify new behavior pass[,.]/,
     "without it, a feature whose tests are already on the branch never loads the skill",
   );
-  assert.doesNotMatch(feature, /\bnot\b/);
+  assert.doesNotMatch(feature, /\b(?:not|never)\b|n't/i, "a trigger must not be negated");
 });
 
 test("reviewing-change runs assessing-code-quality before every other review lens", () => {
