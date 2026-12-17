@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.16.1] - 2026-12-16
+
+- The commit guard reads `-F /dev/stdin`, `/dev/fd/0`, and `/proc/self/fd/0`
+  like `-F -`, so a trailer piped or redirected through one of them is blocked.
+  It also checks the input redirected into a `cat` or `tee` that feeds the
+  commit.
+- The guard stops a commit whose message comes from another file descriptor, a
+  named pipe, or a directory, which it cannot read, instead of treating it as
+  clean.
+- The guard no longer reads a redirection or heredoc as a file name, which
+  blocked clean commits such as `cat <<'EOF' | git commit -F -`.
+- The guard checks a heredoc with the command that opens it, so a trailer in
+  `git commit -F - <<'EOF' && git status` is blocked too. It also follows a pipe
+  written as `|&` or continued on the next line.
+
 ## [0.16.0] - 2026-12-16
 
 - `developing-feature` and `fixing-bug` check that `reviewing-change` and

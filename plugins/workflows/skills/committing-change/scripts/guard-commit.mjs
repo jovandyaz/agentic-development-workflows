@@ -3,7 +3,7 @@
 
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
-import { basename, isAbsolute, resolve } from "node:path";
+import { basename, isAbsolute, posix, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const KEYS = "co-authored-by|co-developed-by|assisted-by|generated-by|claude-session";
@@ -18,6 +18,11 @@ const PREFIXES = new Set([
 const GIT_OPTIONS_WITH_VALUE = new Set(["-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--config-env"]);
 const VALUE_FLAGS = "mFtCc";
 const MAX_BYTES = 1 << 20;
+const STDIN = /^\/(?:dev\/(?:stdin|fd\/0)|proc\/(?:self|thread-self)\/fd\/0)$/;
+// Resolves to the commit's descriptor, not to whatever this process has open under that number.
+const DESCRIPTOR = /^\/(?:dev\/fd|proc\/[^/]+\/fd)\/\d+$/;
+// Commands that print their redirected input unchanged.
+const PASS_THROUGH = new Set(["cat", "tee"]);
 const REASON =
   "a commit may not carry Co-authored-by, Claude-Session, or other agent attribution, even when the user asks for it. " +
   "Commit without the trailer and name the omitted trailer in your report; to remove one, write the cleaned message to a file and commit with -F";
@@ -69,16 +74,21 @@ export function segments(script) {
     if (char === "(" && script[index - 1] === "$") depth += 1;
     else if (char === ")" && depth > 0) depth -= 1;
     if (depth === 0) {
-      const heredoc = /^<<-?[ \t]*(['"]?)([\w.-]+)\1/.exec(script.slice(index));
+      if (script.startsWith("<<<", index)) {
+        text += "<<<";
+        index += 3;
+        continue;
+      }
+      const heredoc = /^<<-?[ \t]*(?:'([^'\n]*)'|"([^"\n]*)"|\\?([\w.-]+))/.exec(script.slice(index));
       if (heredoc) {
-        pending.push(heredoc[2]);
+        pending.push({ delimiter: heredoc[1] ?? heredoc[2] ?? heredoc[3], opener: bodies });
         text += heredoc[0];
         index += heredoc[0].length;
         continue;
       }
       if (char === "\n") {
         index += 1;
-        for (const delimiter of pending) {
+        for (const { delimiter, opener } of pending) {
           const lines = [];
           while (index < script.length) {
             const end = script.indexOf("\n", index) === -1 ? script.length : script.indexOf("\n", index);
@@ -87,10 +97,11 @@ export function segments(script) {
             if (line.replace(/^\t+/, "") === delimiter) break;
             lines.push(line);
           }
-          bodies.push(lines.join("\n"));
+          opener.push(lines.join("\n"));
         }
         pending = [];
-        close("\n");
+        // A line that ends in an operator continues on the next one, so the operator still joins the two commands.
+        if (text.trim()) close("\n");
         continue;
       }
       const operator = ["&&", "||", "|&", ";", "|", "&", "(", ")", "{", "}"].find((candidate) => script.startsWith(candidate, index));
@@ -133,6 +144,28 @@ function readCapped(path) {
   } catch {
     return "";
   }
+}
+
+const isDevice = (path) => DESCRIPTOR.test(posix.normalize(path)) || (existsSync(path) && !statSync(path).isFile());
+
+const readsStdin = (path) => path === "-" || STDIN.test(posix.normalize(path));
+
+const QUOTED = String.raw`'[^']*'|"(?:[^"\\]|\\.)*"|\\.`;
+const REDIRECTION = new RegExp(String.raw`(${QUOTED})|((?<!\S)\d+)?(<<<|<<-?|<>|&>>?|>>|>\||[<>]&?)(?!\()[ \t]*((?:${QUOTED}|[^\s'"\\;&|<>])+)`, "g");
+
+// Splits a command from its redirections, so a redirection is never read as an operand.
+function redirections(text) {
+  const inputs = [];
+  const command = text.replace(REDIRECTION, (match, quoted, descriptor, operator, target) => {
+    if (quoted !== undefined) return match;
+    if (Number(descriptor ?? 0) !== 0) return " ";
+    if (/^<>?$/.test(operator)) inputs.push(words(target)[0]);
+    else if (operator === "<&" && /^\d+$/.test(target) && Number(target) !== 0) inputs.push(`/dev/fd/${target}`);
+    return " ";
+  });
+  // segments() cuts at a parenthesis, so `< <(...)` ends here without its target.
+  if (/<[ \t]*$/.test(command)) inputs.push("<(...)");
+  return { command, inputs };
 }
 
 function program(args) {
@@ -205,10 +238,10 @@ function checkSegments(script, cwd) {
   let recognized = false;
   for (const [position, segment] of list.entries()) {
     const feeders = [];
-    for (let back = position; back > 0 && list[back].separator === "|"; back -= 1) feeders.push(list[back - 1]);
+    for (let back = position; back > 0 && ["|", "|&"].includes(list[back].separator); back -= 1) feeders.push(list[back - 1]);
     written.push(...writtenFiles(segment, feeders, directory));
-    const args = words(segment.text);
-    const { name, rest } = program(args);
+    const { command: withoutRedirections, inputs: redirected } = redirections(segment.text);
+    const { name, rest } = program(words(withoutRedirections));
     if (name === "cd") {
       const target = rest[0] === undefined ? homedir() : expand(rest[0]);
       directory = target === null || directory === null ? null : resolve(directory, target);
@@ -232,23 +265,26 @@ function checkSegments(script, cwd) {
     if (hasTrailer(segment)) return REASON;
     for (const raw of [...templates, ...messagePaths(gitArgs)]) {
       const sources = [];
-      if (raw === "-") {
+      if (readsStdin(raw)) {
         if (feeders.some(hasTrailer)) return REASON;
         for (const feeder of feeders) {
-          const feed = program(words(feeder.text));
-          if (feed.name === "cat") sources.push(...feed.rest.filter((arg) => !arg.startsWith("-")));
+          const { command, inputs } = redirections(feeder.text);
+          const feed = program(words(command));
+          if (PASS_THROUGH.has(feed.name)) sources.push(...inputs);
+          if (feed.name === "cat") sources.push(...feed.rest.filter((arg) => !arg.startsWith("-") && !readsStdin(arg)));
         }
-        const redirect = /(?:^|\s)0?<(?!<)\s*("[^"]+"|'[^']+'|[^\s;&|]+)/.exec(segment.text);
-        if (redirect) sources.push(words(redirect[1])[0]);
+        sources.push(...redirected);
       } else {
         sources.push(raw);
       }
       for (const source of sources) {
         const path = expand(source);
         if (path === null || (!isAbsolute(path) && directory === null)) return unreadable(source);
+        if (posix.normalize(path) === "/dev/null") continue;
         const candidates = isAbsolute(path)
           ? [path]
           : [directory, ...directories.map((dir) => resolve(directory, expand(dir) ?? dir))].map((base) => resolve(base, path));
+        if (candidates.some(isDevice)) return unreadable(source);
         const writers = written.filter((write) => candidates.includes(write.path));
         if (writers.some((write) => write.trailer)) return REASON;
         if (candidates.some((candidate) => TRAILER.test(readCapped(candidate)))) return REASON;

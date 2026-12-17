@@ -2,31 +2,31 @@
   "source": "jovandyaz/agentic-development-workflows",
   "skills": {
     "applying-engineering-standards": {
-      "integrity": "sha256-4fd721179c166fcb6a69ef16b85593129a915d1093ec9b54fccc0d774506c2f9"
+      "integrity": "sha256-84cd33667f3db8d981e2f90a03df1036411379ff11755dd23bd4de0676cd329e"
     },
     "assessing-code-quality": {
-      "integrity": "sha256-0ba19e37a486715ca6e1d2a26233cb706077bcf26713473e1d38482acc7124fe"
+      "integrity": "sha256-94c02b845b9daa049030940db604c894a842c86610ddb0ad3da89d9d1ec7f66c"
     },
     "capturing-lessons": {
-      "integrity": "sha256-f40df8788582131fa5d51314595441fc6bb94cce6fe6337407a8aeca61f19bff"
+      "integrity": "sha256-c7649a5729355ffeff413b75f1783b02256b4dca4f286225b066e64306c84acf"
     },
     "committing-change": {
-      "integrity": "sha256-3c382377e31002bdb906bc6ad9cca04ea6e688cd5cf1fdd295d64e270da7257e"
+      "integrity": "sha256-fd24aa46c5b823c9850b98920004f8e394d74670228f71240327422c4e6164d0"
     },
     "developing-feature": {
-      "integrity": "sha256-9bd618fc0c456da98ae9b63362335ca90213ad74cda379caceb685cdb278cd49"
+      "integrity": "sha256-77b6df8d5b37a062e0a9dcd288e9e443b0695938dc5756c7a12afac63347c641"
     },
     "fixing-bug": {
-      "integrity": "sha256-e4c376a00bbf85a55f05b9800688239ab6ea973edc32dfad91526e6cb3e3d4f7"
+      "integrity": "sha256-c561a577bebad8c6b78f7effb3b6abd85d82e07a25f79d7c27468ef644151adb"
     },
     "reviewing-change": {
-      "integrity": "sha256-b5bf3342b40dedc430a84037d1a74a1809f43698829a4a155a4d4d4c2b2bdccf"
+      "integrity": "sha256-4d20ea5370a4fad48c869ef00f70920c34fd06354998ee63bd7079076a9cea04"
     },
     "shipping-change": {
-      "integrity": "sha256-5bcef99d542024052811f9b025d1dadc7080b341d7412af9b9614a7d389fea3a"
+      "integrity": "sha256-6f8c5555c0a4599e74f7987b39a51801afca753c36990201ff8bd5ba16d4319d"
     },
     "verifying-change": {
-      "integrity": "sha256-a84d25ebe4fee3a9407434e0a6b93ebfdc8c03f20b70625b39dd6907fb08ac35"
+      "integrity": "sha256-bae110d5f0a1bbd9d4e1b2ce02727c0db4e91f00b0b09f6b37f8a9c924a7eb8f"
     }
   }
 }
