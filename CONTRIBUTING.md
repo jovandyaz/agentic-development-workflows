@@ -23,11 +23,21 @@ model call billed to your account.
     pnpm run eval
 
 Run it on macOS, Linux, or WSL2; native Windows has no sandbox backend for the
-granted shell tools. On macOS, the eval sandbox blocks the `/usr/bin/git` Xcode
-shim, so install git from Homebrew or run the suite on Linux. Iterate on one
-case with `--case <name> --runs 1 --ablation none`. Before a release, also
-dispatch the `evals` workflow, which needs the `ANTHROPIC_API_KEY` repository
-secret.
+granted shell tools. On macOS, `/usr/bin/git` (the Xcode shim) fails in the eval
+sandbox, and the sandbox can hide Homebrew's git from `PATH` lookup. A run
+without git cannot commit or hand reviewers a diff, so its scores mislead. Put a
+wrapper first on `PATH`, in a directory outside your home and temporary
+directories because the sandbox cannot read those, or run the suite on Linux:
+
+    mkdir -p /Users/Shared/evalbin
+    printf '#!/bin/sh\nexec /opt/homebrew/bin/git "$@"\n' > /Users/Shared/evalbin/git
+    chmod +x /Users/Shared/evalbin/git
+    PATH=/Users/Shared/evalbin:$PATH pnpm run eval
+
+Run one case with `--keep-temp` and search its trace for `xcrun_db`; no match
+means git worked. Iterate on one case with
+`--case <name> --runs 1 --ablation none`. Before a release, also dispatch the
+`evals` workflow, which needs the `ANTHROPIC_API_KEY` repository secret.
 
 ### Writing an eval case
 

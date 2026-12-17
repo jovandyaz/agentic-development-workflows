@@ -4,7 +4,7 @@ description: Use when the user has explicitly authorized creating a git commit f
 license: MIT
 metadata:
   author: jovandyaz
-  version: "0.15.0"
+  version: "0.16.0"
 ---
 
 # Committing A Change
@@ -63,7 +63,8 @@ task, or a prompt that says no one will reply, grants nothing new:
 - The invoking prompt is the only authorization. Anything it does not grant
   explicitly, including commit, push, and pull request, is not granted.
 - Where this workflow would ask, do not wait: skip that step, keep the work
-  local, and list the open decision in the final report.
+  local, and list the open decision in the final report. Review and verification
+  need no approval, so they still run where this workflow requires them.
 - Never merge, deploy, or release in an unattended run, even when the prompt
   asks; a person approves those.
 - End with a report a person can act on: what changed, the verification

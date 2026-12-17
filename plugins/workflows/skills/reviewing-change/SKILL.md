@@ -4,7 +4,7 @@ description: Use when reviewing a pull request, branch, commit range, staged cha
 license: MIT
 metadata:
   author: jovandyaz
-  version: "0.15.0"
+  version: "0.16.0"
 ---
 
 # Reviewing A Change
@@ -271,3 +271,11 @@ verification gaps. If no findings remain, state that explicitly.
 
 Use `capturing-lessons` for each confirmed blocking finding that reveals a
 mistake likely to recur, and include its report.
+
+## Returning To The Calling Workflow
+
+When another workflow invoked this review, this report is not its final report.
+Go back to that workflow and run its next step. For `developing-feature` and
+`fixing-bug`, that means resolving blocking findings and then invoking
+`verifying-change`, unless the review loop has to stop; test runs made before or
+during the review do not replace it. A review the user asked for on its own ends here.

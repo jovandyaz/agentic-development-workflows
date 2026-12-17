@@ -4,7 +4,7 @@ description: Use when implementation or review is complete, before claiming succ
 license: MIT
 metadata:
   author: jovandyaz
-  version: "0.15.0"
+  version: "0.16.0"
 ---
 
 # Verifying A Change
@@ -98,6 +98,10 @@ If any check fails:
    the third round, stop and report it with the fixes attempted.
 6. Run verifying-change again from the full matrix; do not resume from the
    failed check or reuse stale evidence.
+
+A test that the implementation workflow left failing because it contradicts the
+requirement is reported as a failed check and a decision for the user. Do not
+fix it, change it, or start this loop for it.
 
 Treat a finding injected by a hook, such as a security-guidance warning, as a
 review finding: validate it with `receiving-code-review` and fix it only under

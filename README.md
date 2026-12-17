@@ -79,6 +79,13 @@ never make code pass a test by special-casing it. An existing test that
 contradicts the requirement stays failing and is reported, unless the
 requirement changes that behavior or the test asserted the defect being fixed,
 and the final report lists every shortcut taken or states "Shortcuts: none".
+Both run `reviewing-change` and `verifying-change` before that report. The one
+exception is the review of a low-risk change of about 20 production lines in one
+file that touches nothing sensitive, such as money, authentication, or data: the
+agent may reread the diff instead and must list the skipped review as a
+shortcut. Publishing always needs the review. If a gate cannot run, or a blocking
+finding is still open after the third review round, they stop and report the
+change as unfinished.
 `verifying-change` treats a check that passes only on a rerun or retry with no
 change in between as a failed check with a flakiness finding, never hides it
 with a sleep, retry, skip, or quarantine, and reports a test that is already

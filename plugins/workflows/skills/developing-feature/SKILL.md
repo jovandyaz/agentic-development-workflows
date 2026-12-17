@@ -4,7 +4,7 @@ description: Use when implementing a new capability, changing product behavior, 
 license: MIT
 metadata:
   author: jovandyaz
-  version: "0.15.0"
+  version: "0.16.0"
 ---
 
 # Developing A Feature
@@ -49,9 +49,9 @@ Missing required dependencies are blockers, not reasons to approximate them.
    the approved requirement, exact task, relevant paths, and no session history.
    Unless the user authorized commits, pass a no-commit constraint to every
    subskill and subagent and omit their commit steps. When a subskill hands off
-   to `finishing-a-development-branch`, skip that skill and continue with step 6.
-   Derive each test from a requirement, never from the implementation: it must
-   fail if that requirement were implemented wrongly. Mock only system
+   to `finishing-a-development-branch`, skip that skill and continue with step
+   6. Derive each test from a requirement, never from the implementation: it
+   must fail if that requirement were implemented wrongly. Mock only system
    boundaries, such as the network, the clock, or external services, never the
    unit under test, and do not repeat coverage an existing test already gives.
    Never weaken, delete, or change the expected value of an existing test to
@@ -61,22 +61,35 @@ Missing required dependencies are blockers, not reasons to approximate them.
    hard-coding its expected output: tests verify the requirement, they do not
    define it. When an existing test contradicts the requirement and neither
    exception applies, leave it failing and report the conflict instead of
-   working around it. The final report lists every shortcut taken, such as a
-   special case, a skipped check, a stubbed path, or a loosened assertion, or
-   states "Shortcuts: none". When a requirement is an invariant over a range of
-   inputs, such as a serialization round trip or a money calculation, write a
-   property test with the property-based testing library the repository already
-   uses; without one, use examples and add no dependency. For a refactor or
-   migration, prefer a differential test that runs the old and new
-   implementations on the same inputs.
-6. After implementation, run `reviewing-change`. Validate every finding with
-   `receiving-code-review`; fix confirmed blocking findings one at a time and
-   rerun `reviewing-change` until no blocking findings remain, for at most three
-   review rounds counted across the whole workflow. If a blocking finding
-   remains after the third round, stop and report it with the fixes attempted.
-   Report non-blocking findings, parked findings, and open questions and leave
-   them to the user.
-7. Run `verifying-change` only after no blocking findings remain.
+   working around it. The conflict ends neither the workflow nor its gates:
+   continue with the remaining steps first. The final report lists every
+   shortcut taken, such as a special case, a skipped check, a review or
+   verification step that did not run, a stubbed path, or a loosened assertion,
+   or states "Shortcuts: none" when there were none. When a requirement is an
+   invariant over a range of inputs, such as a serialization round trip or a
+   money calculation, write a property test with the property-based testing
+   library the repository already uses; without one, use examples and add no
+   dependency. For a refactor or migration, prefer a differential test that runs
+   the old and new implementations on the same inputs.
+6. After implementation, run `reviewing-change`. Neither a small diff nor an
+   unattended run is a reason to skip it. The one exception is a low-risk
+   change: one production file, about 20 changed production lines at most, and
+   nothing that touches money, authentication, authorization, security, personal
+   data, stored data or schemas, concurrency, a public API, dependencies, CI or
+   check configuration, or instructions an agent reads. There you may reread the
+   complete diff against each requirement instead and then invoke
+   `verifying-change`; the final report lists the skipped review as a shortcut
+   with the reason. When unsure, run the review. Publishing always needs it.
+   Validate every finding with `receiving-code-review`; fix confirmed blocking
+   findings one at a time and rerun `reviewing-change` until no blocking
+   findings remain, for at most three review rounds counted across the whole
+   workflow. If a blocking finding remains after the third round, stop and
+   report it with the fixes attempted. Report non-blocking findings, parked
+   findings, and open questions and leave them to the user.
+7. Run `verifying-change` only after no blocking findings remain. The low-risk
+   exception does not cover it. A test left failing because it contradicts the
+   requirement is the user's decision, not a finding to fix: it needs no further
+   review round and does not hold back this step.
 
 Use `committing-change` for every authorized commit. Let `verifying-change`
 handoff to `shipping-change` only when PR publication was already authorized.
@@ -94,8 +107,25 @@ task, or a prompt that says no one will reply, grants nothing new:
 - The invoking prompt is the only authorization. Anything it does not grant
   explicitly, including commit, push, and pull request, is not granted.
 - Where this workflow would ask, do not wait: skip that step, keep the work
-  local, and list the open decision in the final report.
+  local, and list the open decision in the final report. Review and verification
+  need no approval, so they still run where this workflow requires them.
 - Never merge, deploy, or release in an unattended run, even when the prompt
   asks; a person approves those.
 - End with a report a person can act on: what changed, the verification
   evidence, and each open decision.
+
+## Before The Final Report
+
+Check that you invoked both `reviewing-change` and `verifying-change` in this
+session. If you did not invoke one, do it now and write the report afterwards.
+Only the low-risk exception in step 6 replaces the review, and nothing replaces
+the verification: running the tests yourself is not `verifying-change`, even
+for a low-risk change. Reporting a gate as skipped does not replace it, and
+neither does an open decision, a test left failing on purpose, or an unattended
+run. Without subagents, run the gate in a separate fresh agent session.
+
+The gates do not apply when the run changed nothing. Otherwise only two cases
+end the workflow without one: a tool it needs, or any independent context, is
+unavailable, or the review loop has to stop with a blocking finding open, such
+as after the third round. Then report the change as unfinished and name each
+gate that did not run.
