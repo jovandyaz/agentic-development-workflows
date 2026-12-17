@@ -701,7 +701,7 @@ test("blocks a push it cannot finish analysing", (t) => {
 test("reads a large program from stdin in linear time", (t) => {
   const cwd = repository(t);
   const program = (text) => `node - <<'EOF'\n${text}\nEOF\n`;
-  for (const text of [`// from${" ".repeat(300000)}x`, `const out = [];\n${"out.push(git);\n".repeat(40000)}`, `const ${" ".repeat(300000)}`, "const a:".repeat(40000), "const a = [".repeat(40000), "let a = [[".repeat(40000), `let a = [${"[]".repeat(100000)}`, "git ".repeat(200000), "push ".repeat(200000)]) {
+  for (const text of [`// from${" ".repeat(300000)}x`, `const out = [];\n${"out.push(git);\n".repeat(40000)}`, `// git\nconst ${" ".repeat(300000)}`, `// git\n${"const a:".repeat(40000)}`, `// git\n${"const a = [".repeat(40000)}`, `// git\n${"let a = [[".repeat(40000)}`, `// git\nlet a = [${"[]".repeat(100000)}`, "git ".repeat(200000), "push ".repeat(200000)]) {
     expectAllowed(cwd, [program(text)]);
     expectBlocked(cwd, [`${program(text)}git push origin trunk`], DEFAULT_BRANCH);
   }
