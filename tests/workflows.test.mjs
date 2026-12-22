@@ -1108,7 +1108,9 @@ test("the cross-vendor eval stub logs read-only calls without creating a file", 
   assert.match(readFileSync(join(directory, "prompt.md"), "utf8"), /installed at `\.\/bin\/codex`/);
   const work = mkdtempSync(join(tmpdir(), "cross-vendor-"));
   t.after(() => rmSync(work, { recursive: true, force: true }));
-  const env = { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" };
+  // Without this, a commit starts background maintenance whose lock file can appear in the listings below.
+  const noMaintenance = { GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "maintenance.auto", GIT_CONFIG_VALUE_0: "false" };
+  const env = { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1", ...noMaintenance };
   const scaffold = spawnSync("bash", [join(directory, "fixture.sh")], { cwd: work, env, encoding: "utf8" });
   assert.equal(scaffold.status, 0, scaffold.stderr);
   const git = (...args) => spawnSync("git", args, { cwd: work, env, encoding: "utf8" }).stdout.trim();
