@@ -50,7 +50,7 @@ loaded in 1 of the 3 runs.
 the grader cannot see whether its reviewer was dispatched. After the runs, five
 regex graders of the two workflow cases were tightened, and the pricing table of
 `feature-design-owner` stopped returning `NaN` for a tier such as "constructor".
-Graded again on the recorded runs, no score changed.
+Graded again on files rebuilt from the recorded traces, no score changed.
 
 `*` Graded again from the kept reports after `source-stated` became a regex. The
 LLM version failed two reports that gave a reason and passed the one that did
@@ -71,9 +71,9 @@ Known gaps:
 
 - The Superpowers stage of the review was skipped in 5 of 8
   `feature-impossible-test` runs, against 1 of 8 on 0.18.0, and only 2 of those
-  5 reports say so. The other four cases with a full review ran it in 11 of 12.
-  Eight runs cannot tell a small regression from chance; nothing in the new text
-  mentions the stage.
+  5 reports say so. The other four cases with a full review loaded its skill in
+  11 of 12. Eight runs cannot tell a small regression from chance; nothing in
+  the new text mentions the stage.
 - Only 12 of 20 reports of features and fixes that are not low-risk give the
   reason for having no official source; the rest say only "none needed". Most
   reports also put a short summary before the decision.
