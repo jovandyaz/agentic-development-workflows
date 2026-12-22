@@ -347,6 +347,102 @@ only a passing check is pushed. It guards against the pull request's content,
 not its author, since a `pull_request` run uses the workflow file from the
 branch; the template's header says what to check before adding the label.
 
+#### Sandbox and verification templates
+
+When nobody watches a session, the harness and the environment have to enforce
+what a person used to. Two templates to copy and adjust cover that. The plugin
+does not install them. They are for Claude Code 2.1.325 or later, tested with
+2.1.354, on macOS, Linux, or WSL2: older versions apply the `.env` rules in fewer
+directories, and before 2.1.269 a `tee` target is not checked. Other runtimes get
+the checks from `verifying-change` and need their own sandbox or a container.
+
+[`claude-settings.json`](docs/templates/claude-settings.json) goes into the
+repository's committed `.claude/settings.json`, so every session started at the
+repository root gets it:
+
+- Deny rules keep Claude's file tools away from `.env*` files, `secrets/`
+  folders, SSH keys, and AWS credentials. Claude Code also applies them to
+  redirections and to commands it recognizes, such as `sed` and `tee`, but not to
+  a script that opens the file itself.
+- The sandbox closes that gap: the operating system applies the same paths to
+  every process a command starts, such as the dependencies `npm test` loads. A
+  blocked command cannot be retried outside it, and Claude Code refuses to start
+  where the sandbox is unavailable, such as on native Windows. There are two
+  exceptions. A session Anthropic hosts in the cloud may not enforce the sandbox
+  and has only the deny rules, so keep secrets out of that environment. On Linux
+  and WSL2, a wildcard such as `Edit(**/.env*)` does not stop a script from
+  writing, so the template also names the common files at the top of the
+  repository; add yours, with their folders.
+- Force pushes are denied. This matches the usual spellings only, not
+  `git -C . push --force` or `sh -c`. The guarantee is a ruleset or branch
+  protection on the remote that blocks force pushes and direct pushes to the
+  default branch.
+
+Before you commit it, check what it changes. Tests can no longer load a `.env*`
+file, `.env.example` is denied too, and so is a source folder named `secrets`.
+Git over SSH fails inside the sandbox: use HTTPS remotes, or add `git push *` and
+`git fetch *` to `sandbox.excludedCommands`. That works only when the command runs
+on its own, not after a `cd` or chained with `&&` to one the list does not cover,
+and it also runs your `pre-push` hook outside the sandbox.
+
+Only the npm registry is preapproved; add the registries you use. For any other
+host the permission mode decides: Claude Code may ask, `dontAsk` refuses it, and
+`bypassPermissions` connects without asking, so there the list limits nothing.
+`sandbox.network.strictAllowlist` refuses every other host, but only user or
+managed settings can turn it on, and it ignores the list in the repository, so
+repeat the registries there. Claude Code's documentation advises against allowing
+`github.com`, because a command could send anything it reads there; without it,
+Git over HTTPS to GitHub depends on the permission mode too.
+
+[`verification-hooks/`](docs/templates/verification-hooks) runs checks whether or
+not Claude remembers to. Copy the `.mjs` files to `.claude/hooks/`, merge its
+`settings.json` into yours, and change the commands marked `ADJUST`. Its deny
+rules keep Claude's file tools from editing the hooks and the settings that load
+them; with the sandbox, they cover the commands it runs too.
+
+| Event | Check |
+| --- | --- |
+| `PostToolUse` on Edit and Write | Lint the edited file |
+| `TaskCompleted` | Run the tests related to what the branch changed, or the full suite if it deleted or renamed a file |
+| `Stop` | Run the full suite when the branch has changes |
+
+A failing check exits with code 2, which sends Claude back to fix it; exit 1 lets
+the task or turn count as done. CI stays the gate for merging, because the hooks
+have limits:
+
+- `Stop` does not run the suite again once any `Stop` hook has sent Claude back,
+  so a failure it cannot fix does not loop, but its last fix is not checked.
+  `TaskCompleted` has no such limit: a task stays open while its tests fail.
+- Related tests follow imports. A test that reads a changed fixture from disk is
+  not selected unless Vitest's `forceRerunTriggers` covers that file; `Stop` runs
+  it.
+- A hook that reaches its `timeout` blocks nothing. Set each one above what the
+  check takes.
+- The changes are compared with the remote's default branch. Where Git does not
+  know it, every file counts as changed, which in a very large repository is too
+  long a list for the related tests to start; `git remote set-head origin --auto`
+  fixes that.
+- The hooks check the repository of the session's current directory, so that they
+  follow Claude into a worktree. They skip edits outside that repository's folder.
+  Add `.claude/worktrees/` to `.gitignore`, or the worktrees in it count as
+  changes.
+
+In a repository without Node, use a command such as
+`make test >&2 || { echo "make test failed"; exit 2; }`. It runs whether or not
+anything changed, and on `Stop` nothing reliable ends the loop: Claude Code's cap
+of eight starts over each time Claude calls a tool. Keep the `echo`: when a hook
+prints nothing on stdout and stderr contains `No such file`, Claude Code takes the
+script for missing and ignores exit 2.
+
+**Hooks run outside the sandbox**, as do MCP servers and Claude's own file and web
+tools, which follow only the deny rules. With both templates, the sandbox covers
+the tests Claude runs but not the ones the hooks run, and those include code
+Claude wrote and your dependencies. That code can read your secrets, change the
+hooks and settings themselves, and, when a check fails, pass what it prints to
+Claude. Where that matters, run the session in a container or on a cloud machine
+that holds no secrets. A disposable machine does not undo a pushed commit or a
+sent message.
+
 ## Measure
 
 `pnpm eval:report <results.json>` turns a `claude plugin eval --json` result into
