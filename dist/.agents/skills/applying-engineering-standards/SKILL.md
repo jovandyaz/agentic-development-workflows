@@ -4,7 +4,7 @@ description: Use when choosing a library, framework, API, or design pattern; whe
 license: MIT
 metadata:
   author: jovandyaz
-  version: "0.18.0"
+  version: "0.19.0"
 ---
 
 # Applying Engineering Standards
@@ -127,9 +127,12 @@ relevant. For APIs and data include compatibility, migrations, and rollback.
 Keep a concise evidence trail:
 
 ```text
-Decision: <chosen approach>
+Decision: <chosen approach, and the module or layer that owns it>
+Alternative: <the strongest option rejected, and why it lost here, or
+  "none: <reason>">
 Project evidence: <paths and existing pattern>
-Official source: <URL and applicable version>
+Official source: <URL and applicable version, "none needed: no external API",
+  or "not consulted: <reason>">
 Tradeoff: <why this is the smallest safe choice>
 Verification: <test or observable check>
 ```

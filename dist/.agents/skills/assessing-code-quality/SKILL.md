@@ -4,7 +4,7 @@ description: Use when judging code for maintainability, design smells, unclear b
 license: MIT
 metadata:
   author: jovandyaz
-  version: "0.18.0"
+  version: "0.19.0"
 ---
 
 # Assessing Code Quality

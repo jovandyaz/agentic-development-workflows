@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.19.0] - 2026-12-22
+
+- `developing-feature` and `fixing-bug` open the final report with the design
+  decision: what was chosen and which module owns it, the strongest alternative
+  and why it lost, the project files behind it, and the official source with its
+  version, or why none was needed or consulted. A low-risk change needs one
+  line.
+- `applying-engineering-standards` adds the owner and the rejected alternative
+  to its Decision Output, and implementer subagents receive it.
+- `reviewing-change` blocks on a design defect that the change introduces or
+  spreads, that has a concrete cost in the repository, such as a business rule
+  with a second owner, and that a fix within the change's scope can solve.
+  Preferences between valid designs, hypothetical costs, and older design debt
+  do not block. The quality reviewer receives the requirements to judge this.
+
 ## [0.18.0] - 2026-12-22
 
 - `developing-feature` gives each threshold, limit, or range in the acceptance

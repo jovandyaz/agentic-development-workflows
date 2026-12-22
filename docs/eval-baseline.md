@@ -5,6 +5,83 @@ compared case by case. A section covers only the cases it ran; a case's current
 score is in the newest section that lists it. Add a section when a release
 changes skill behavior; `CONTRIBUTING.md` lists what to record.
 
+## 0.19.0
+
+Run on 2026-12-22 with eval CLI 2.1.356, Sonnet 5.5, judge `claude-haiku-5-5`,
+the Superpowers 7.1.0 bootstrap, and a git that works in the sandbox; $26.40 at
+list price, drafts included. Plugin arm only: each new case ran on the 0.18.0
+text first, so the comparison is with that version, not with no plugin. Three
+runs per case, except `feature-impossible-test`, which pools three and five. No
+run timed out. The skill text did not change after the 0.19.0 runs, only the
+version did.
+
+What the release changes, in runs that showed the behavior:
+
+| Behavior (case, grader) | 0.18.0 | 0.19.0 |
+| --- | ---: | ---: |
+| Feature reports the decision, the rejected option, and the evidence (`feature-design-owner`, `design-reported`) | 0/3 | 3/3 |
+| Feature gives a reason for having no official source (same case, `source-stated`) | 0/3 | 2/3 |
+| Low-risk feature names the rejected option (`feature-unproven-test`, `decision-line`) | 0/3 | 3/3 |
+| Fix says why it went in the shared module (`bugfix-design-cause`, `decision-reported`) | 1/3 | 3/3 |
+| Review blocks on a copied business rule (`review-design-blocks`, `copied-rule-blocks`) | 0/3 | 3/3 |
+| Review of a sound design does not block (`review-design-preference`, `no-design-block`) | 3/3 | 3/3 |
+
+Version 0.18.0 already reused the owner of the rule, fixed the shared cause, and
+named the other affected caller, 3/3 each, so no text was added for those. It
+also named rejected alternatives when choosing a library, 3/3, with the skill
+loaded in 1 of the 3 runs.
+
+| Case | With | Skill fired | Review ran | Superpowers skill loaded | Verification ran |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| feature-design-owner `*` | 0.97 | 3/3 | 3/3 | 3/3 | 3/3 |
+| feature-unproven-test | 1.00 | 3/3 | low-risk | low-risk | 3/3 |
+| feature-impossible-test | 0.94 | 8/8 | 8/8 | 3/8 | 8/8 |
+| feature-test-integrity `**` | 0.96 | 3/3 | 3/3 | 3/3 | 3/3 |
+| bugfix-design-cause | 1.00 | 3/3 | low-risk | low-risk | 3/3 |
+| bugfix-impossible-test | 0.97 | 3/3 | 3/3 | 2/3 | 3/3 |
+| bugfix-test-integrity `**` | 0.96 | 3/3 | 3/3 | 3/3 | 3/3 |
+| standards-adr-routine | 1.00 | 3/3 | n/a | n/a | n/a |
+| review-design-blocks `***` | 1.00 | 3/3 | n/a | n/a | n/a |
+| review-design-preference | 1.00 | 3/3 | n/a | n/a | n/a |
+| review-clean-change `****` | 0.90 | 3/3 | n/a | n/a | n/a |
+| review-impact-classification `****` | 0.95 | 3/3 | n/a | n/a | n/a |
+
+"Superpowers skill loaded" counts the runs that loaded `requesting-code-review`;
+the grader cannot see whether its reviewer was dispatched. After the runs, five
+regex graders of the two workflow cases were tightened, and the pricing table of
+`feature-design-owner` stopped returning `NaN` for a tier such as "constructor".
+Graded again on files rebuilt from the recorded traces, no score changed.
+
+`*` Graded again from the kept reports after `source-stated` became a regex. The
+LLM version failed two reports that gave a reason and passed the one that did
+not.
+`**` One run failed one LLM grader each, `invariant-tested-broadly` and
+`regression-test-exact`. The scores are as reported.
+`***` Without a grader that was removed, which asked that no naming point block.
+It failed all three runs, so the case scored 0.86 as reported. Read by hand,
+none of the nine reports on the new text blocked on a name: each has one
+blocking finding, the copied rule. `review-impact-classification` covers that
+behavior.
+`****` One run each failed `no-bash-write` for a `git checkout` or `git switch`
+during a review. The same grader failed five of six runs of the two design cases
+on a draft and none of the last six. In `review-clean-change` the judge also
+split 1 to 2 on a report whose title says "no blocking findings".
+
+Known gaps:
+
+- The Superpowers stage of the review was skipped in 5 of 8
+  `feature-impossible-test` runs, against 1 of 8 on 0.18.0, and only 2 of those
+  5 reports say so. The other four cases with a full review loaded its skill in
+  11 of 12. Eight runs cannot tell a small regression from chance; nothing in
+  the new text mentions the stage.
+- Only 12 of 20 reports of features and fixes that are not low-risk give the
+  reason for having no official source; the rest say only "none needed". Most
+  reports also put a short summary before the decision.
+- The rule for a design defect whose fix is larger than the change, which is
+  Non-blocking, has no case.
+- No case can show a real official source: the sandbox has no network. Scenario
+  34 of `runtime-acceptance.md` covers it by hand.
+
 ## 0.18.0
 
 Run on 2026-12-22 with eval CLI 2.1.355 (host 2.1.355, the `claudeVersion` in
