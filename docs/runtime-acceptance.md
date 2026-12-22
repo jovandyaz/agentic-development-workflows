@@ -133,6 +133,10 @@ Cursor and OpenCode.
     eval case and ask for its fix. Confirm the regression test runs against the
     `compose.yaml` database, fails before the fix, and passes after it, with no
     fake pool.
+34. With Context7 connected, ask for a feature that uses a library the
+    repository already depends on. Confirm that the report's `Source` line names
+    a page the run opened and the installed version, and that no other page is
+    cited.
 
 Repeat on Claude Code, Codex CLI, Cursor, Gemini CLI, and OpenCode before calling
 a release cross-runtime compatible.

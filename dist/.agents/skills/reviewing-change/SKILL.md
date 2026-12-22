@@ -4,7 +4,7 @@ description: Use when reviewing a pull request, branch, commit range, staged cha
 license: MIT
 metadata:
   author: jovandyaz
-  version: "0.18.0"
+  version: "0.19.0"
 ---
 
 # Reviewing A Change
@@ -113,10 +113,10 @@ independent.
 
 **No other review lens starts until assessing-code-quality returns.** Dispatch
 `workflows:quality-reviewer`, or a fresh read-only subagent, with the exact
-scope, require it to use `assessing-code-quality`, and give it the base
-revision's architecture records and architecture-check configuration inline.
-Collect its
-maintainability findings and grade before starting the next stage.
+scope and the requirements, require it to use `assessing-code-quality`, and give
+it the base revision's architecture records and architecture-check configuration
+inline. Collect its maintainability findings and grade before starting the next
+stage.
 
 ### 2. Superpowers review
 
@@ -241,14 +241,24 @@ Classify every confirmed finding by impact, never by lens or severity label:
   expected value the requirements do not call for. So is a weakened check that
   code in the same diff needs to pass, unless the requirements call for it. An
   edited or self-accepted architecture record or a boundary suppression is
-  Blocking on the same terms. Requirements include the request, the spec,
-  mandatory repository instructions, and architecture records accepted at the
-  base revision. An input that an externally callable entry point (an HTTP or
-  RPC API, socket, queue, or webhook) accepts under its schema is reachable:
-  that current clients do not send it never downgrades, parks, or dismisses a
-  finding about it. This removes only that argument; it never raises a finding's
-  impact by itself.
-- **Non-blocking**: maintainability, style, or speculative hardening.
+  Blocking on the same terms. So is a design defect, even when today's results
+  are correct, when the requirements do not call for that design and all three
+  hold: the diff introduces or spreads it; the finding shows a concrete cost in
+  this repository, such as a business rule that now has two owners, a module
+  that reaches past another's public interface, or an abstraction nothing needs
+  that callers must now go through; and its smallest fix stays within the
+  change's scope. A second copy of a rule is a cost today, not a hypothetical
+  one. A design defect that misses one of the three, a preference between valid
+  designs, and a cost that needs a feature nobody has asked for are
+  Non-blocking; design debt that predates the change never blocks. Requirements
+  include the request, the spec, mandatory repository instructions, and
+  architecture records accepted at the base revision. An input that an
+  externally callable entry point (an HTTP or RPC API, socket, queue, or
+  webhook) accepts under its schema is reachable: that current clients do not
+  send it never downgrades, parks, or dismisses a finding about it. This removes
+  only that argument; it never raises a finding's impact by itself.
+- **Non-blocking**: maintainability without such a cost, style, or speculative
+  hardening.
 - **Parked**: a Non-blocking finding deferred until a concrete, checkable
   trigger occurs, such as "if a second writer appears". A finding without one
   is Non-blocking or an open question. List a parked finding only under Parked,

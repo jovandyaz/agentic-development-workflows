@@ -4,7 +4,7 @@ description: Use when asked or expected to push a branch, open or update a pull 
 license: MIT
 metadata:
   author: jovandyaz
-  version: "0.18.0"
+  version: "0.19.0"
 ---
 
 # Shipping A Change

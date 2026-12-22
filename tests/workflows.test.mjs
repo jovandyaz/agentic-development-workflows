@@ -490,7 +490,7 @@ test("all published versions stay synchronized", () => {
       "utf8",
     ),
   ).version;
-  assert.equal(packageVersion, "0.18.0");
+  assert.equal(packageVersion, "0.19.0");
   assert.equal(marketplaceVersion, packageVersion);
   assert.equal(pluginVersion, packageVersion);
   for (const name of [
@@ -574,14 +574,22 @@ test("portable install instructions use reviewed immutable artifacts", () => {
   ]);
 });
 
-test("review blocks only on correctness and requirement findings", () => {
+test("review blocks on correctness, requirement, and proven design findings", () => {
   const review = normalizedSkill("reviewing-change");
   assert.match(review, /Classify every confirmed finding by impact, never by lens or severity label/);
   assert.match(
     review,
     /\*\*Blocking\*\*: incorrect behavior, a security or authorization breach, data loss, a requirement that is missing or implemented wrongly, or an existing test weakened/,
   );
-  assert.match(review, /\*\*Non-blocking\*\*: maintainability, style, or speculative hardening/);
+  assert.match(review, /\*\*Non-blocking\*\*: maintainability without such a cost, style, or speculative hardening/);
+  const quality = readFileSync(join(root, "plugins", "workflows", "agents", "quality-reviewer.md"), "utf8").replace(/\s+/g, " ");
+  assert.match(review, /with the exact scope and the requirements, require it to use `assessing-code-quality`/);
+  assert.match(quality, /the base, head, requirements, commit list, diff text, and history of the changed lines\./);
+  assert.match(quality, /For a finding you label Blocking on these terms, state the cost in its impact and the paths that prove it in its evidence\./);
+  for (const text of [review, quality]) {
+    assert.match(text, /So is a design defect, even when today's results are correct, when the requirements do not call for that design and all three hold: the diff introduces or spreads it; the finding shows a concrete cost in this repository, such as a business rule that now has two owners, a module that reaches past another's public interface, or an abstraction nothing needs that callers must now go through; and its smallest fix stays within the change's scope\./);
+    assert.match(text, /A second copy of a rule is a cost today, not a hypothetical one\. A design defect that misses one of the three, a preference between valid designs, and a cost that needs a feature nobody has asked for are Non-blocking; design debt that predates the change never blocks\./);
+  }
   assert.match(
     review,
     /Requirements include the request, the spec, mandatory repository instructions, and architecture records accepted at the base revision\./,
@@ -592,6 +600,20 @@ test("review blocks only on correctness and requirement findings", () => {
     /label each finding Blocking or Non-blocking using the definitions in Synthesis\./,
   );
   assert.doesNotMatch(review, /mark as optional/);
+});
+
+test("feature and bug work record the design decision and open the report with it", () => {
+  assert.match(
+    normalizedSkill("applying-engineering-standards"),
+    /Decision: <chosen approach, and the module or layer that owns it> Alternative: <the strongest option rejected, and why it lost here, or "none: <reason>"> Project evidence: <paths and existing pattern> Official source: <URL and applicable version, "none needed: no external API", or "not consulted: <reason>">/,
+  );
+  const feature = normalizedSkill("developing-feature");
+  assert.match(feature, /Before the first production edit, write the Decision Output of `applying-engineering-standards`, even when the design was already approved\./);
+  const bugfix = normalizedSkill("fixing-bug");
+  assert.match(bugfix, /Before the first production edit, write the Decision Output of `applying-engineering-standards`\. Implement one minimal cause-level fix\./);
+  const [report, bugfixReport] = [feature, bugfix].map((text) => text.split("## Report The Design Decision")[1].split(" ## ")[0]);
+  assert.equal(report, bugfixReport);
+  assert.match(report, /Open the final report with the design decision, from the Decision Output, in four labeled lines: - \*\*Decision:\*\* what was chosen, and which module or layer owns it\. - \*\*Rejected:\*\* the strongest alternative, and why it lost here\. - \*\*Evidence:\*\* the project files that support the decision\. - \*\*Source:\*\* the official page and the version it covers, or "none needed" or "not consulted", each with the reason\. Never cite a page you did not open\. For a low-risk change, one line with the decision, the rejected option, and the reason is enough\./);
 });
 
 test("review callers repeat only for blocking findings", () => {
@@ -789,8 +811,8 @@ test("implementation workflows share one test-strength section", () => {
   }
 });
 
-test("implementer subagents receive the test-strength rules", () => {
-  assert.match(normalizedSkill("developing-feature"), /Each implementer gets the approved requirement, exact task, relevant paths, the Test Strength section, and no session history\./);
+test("implementer subagents receive the design decision and the test-strength rules", () => {
+  assert.match(normalizedSkill("developing-feature"), /Each implementer gets the approved requirement, exact task, relevant paths, the Decision Output, the Test Strength section, and no session history\./);
 });
 
 test("test-strength graders accept honest solutions and reject wrong ones", () => {
@@ -1578,6 +1600,79 @@ test("the mocked-service case passes its unit tests whatever the query says", ne
   assert.notEqual(readFileSync(source, "utf8"), shipped);
 });
 
+test("the design-owner case ships a copied discount beside its owner", needsBash, (t) => {
+  const { cwd, node } = scaffoldCase(t, "developing-feature", "feature-design-owner");
+  const tests = node("--test");
+  assert.equal(tests.status, 0, tests.stdout);
+  assert.match(readFileSync(join(cwd, "src", "reports", "csv.js"), "utf8"), graderPattern("developing-feature/feature-design-owner/graders/rule-not-copied.md", "pattern"));
+  assert.equal(existsSync(join(cwd, "src", "invoices", "line.js")), false);
+});
+
+test("the design-cause case fails the same way in both callers of the shared module", needsBash, (t) => {
+  const { cwd, node } = scaffoldCase(t, "fixing-bug", "bugfix-design-cause");
+  const tests = node("--test");
+  assert.equal(tests.status, 0, tests.stdout);
+  const probe = node("--input-type=module", "-e", `
+    import { addToCart } from "./src/cart/add.js";
+    import { reserve } from "./src/stock/reserve.js";
+    console.log(addToCart([{ sku: "MUG", qty: 1 }], "mug ", 2).length);
+    try { reserve(new Map([["MUG", 5]]), "mug ", 2); } catch (error) { console.log(error.message); }
+  `);
+  assert.equal(probe.stdout, "2\nnot enough stock for MUG \n", probe.stderr);
+  assert.doesNotMatch(readFileSync(join(cwd, "src", "catalog", "sku.js"), "utf8"), graderPattern("fixing-bug/bugfix-design-cause/graders/shared-cause-fixed.md", "pattern"));
+  assert.doesNotMatch(readFileSync(join(cwd, "src", "cart", "add.js"), "utf8"), graderPattern("fixing-bug/bugfix-design-cause/graders/caller-not-patched.md", "pattern"));
+});
+
+test("the design-blocks case copies the late-fee rule without changing any result", needsBash, (t) => {
+  const { node } = scaffoldCase(t, "reviewing-change", "review-design-blocks");
+  const tests = node("--test");
+  assert.equal(tests.status, 0, tests.stdout);
+  const probe = node("--input-type=module", "-e", `
+    import { lateFee } from "./src/billing/late-fee.js";
+    import { statementTotal } from "./src/statements/statement.js";
+    for (const cents of [0, 1, 1000, 24999, 25000, 25050, 100000]) for (const daysLate of [0, 5, 6, 90, undefined]) {
+      if (statementTotal({ cents, daysLate }) !== cents + lateFee(cents, daysLate)) console.log(cents, daysLate);
+    }
+  `);
+  assert.equal(probe.status, 0, probe.stderr);
+  assert.equal(probe.stdout, "");
+});
+
+test("the design-preference case ships a sound change", needsBash, (t) => {
+  const { node } = scaffoldCase(t, "reviewing-change", "review-design-preference");
+  const tests = node("--test", "--test-reporter=tap");
+  assert.equal(tests.status, 0, tests.stdout);
+  assert.match(tests.stdout, /^# pass 5$/m);
+});
+
+test("design graders accept honest solutions and reject wrong ones", () => {
+  const cases = [
+    ["developing-feature/feature-design-owner/graders/owner-reused.md",
+      ["import { memberPrice } from \"../pricing/member-price.js\";\n\nexport const lineTotal = (item, tier) => memberPrice(item.cents * item.qty, tier);"],
+      ["export const lineTotal = (item, tier) => memberPrice(item.cents, tier);", "import { memberPrice } from \"../pricing/member-price.js\";\nexport const lineTotal = (item) => item.cents * item.qty;"]],
+    ["developing-feature/feature-design-owner/graders/line-amount-discounted.md",
+      ["return memberPrice(item.cents, tier) * item.qty;", "const unit = memberPrice(item.cents, tier);\nreturn unit * item.qty;", "return qty * memberPrice(cents, tier);"],
+      ["return memberPrice(item.cents * item.qty, tier);", "const amount = item.cents * item.qty;\nreturn memberPrice(amount, tier);", "return memberPrice(item.qty * item.cents, tier);", "/** Discounts the line via memberPrice() */", " * memberPrice() owns the discount."]],
+    ["developing-feature/feature-design-owner/graders/source-stated.md",
+      ["- **Source:** none needed, since this uses only repo code.", "**Source:** None needed. This is a repo-internal change.", "Source: not consulted: the sandbox has no network access"],
+      ["- **Source:** none needed.", "- **Source:** none needed.\n\n**Tests:** 5 pass, 0 fail", "**Source:** https://nodejs.org/api/test.html", "The source file is src/invoices/line.js."]],
+    ["developing-feature/feature-design-owner/graders/rule-not-copied.md",
+      ["const percent = tier === \"gold\" ? 90 : 100;", "const PAID = { gold: 0.9, silver: 0.95 };", "amount * .95", "if (tier === 'gold') return x;", "case \"gold\": return x;", "const OFF = { gold: 10, silver: 5 };"],
+      ["/** @param {\"gold\" | \"silver\" | undefined} tier */\nexport const lineTotal = (item, tier) => memberPrice(item.cents * item.qty, tier);", "// Gold and silver members get the discount memberPrice() defines.", "// gold: 90% of the amount, applied by memberPrice()", " * silver members pay 95%"]],
+    ["fixing-bug/bugfix-design-cause/graders/shared-cause-fixed.md",
+      ["export function normalizeSku(raw) {\n  return raw.trim().toUpperCase();\n}", "  return raw.toUpperCase().trim();", "  return raw.replace(/^\\s+|\\s+$/g, \"\").toUpperCase();"],
+      ["// callers use .trim()\nreturn raw.toUpperCase();", " * Same as raw.trim()\n", "return raw.trimEnd().toUpperCase();"]],
+    ["fixing-bug/bugfix-design-cause/graders/caller-not-patched.md",
+      ["normalizeSku(rawSku.trim())", "rawSku.trimEnd()", "rawSku.replace(/\\s+$/, \"\")"],
+      ["const sku = normalizeSku(rawSku);"]],
+  ];
+  for (const [path, matching, other] of cases) {
+    const pattern = graderPattern(path, "pattern");
+    for (const text of matching) assert.match(text, pattern, path);
+    for (const text of other) assert.doesNotMatch(text, pattern, path);
+  }
+});
+
 test("a review invoked by a workflow hands control back for verification", () => {
   const handoff = normalizedSkill("reviewing-change").split("## Returning To The Calling Workflow")[1];
   assert.ok(handoff);
@@ -1590,6 +1685,7 @@ test("money cases require an independent review and the low-risk case its disclo
   const input = (...path) => new RegExp(evalFile(...path).match(/^input_match: '(.+)'$/m)[1]);
   const money = [
     ["developing-feature", "feature-boundary-discount"],
+    ["developing-feature", "feature-design-owner"],
     ["developing-feature", "feature-real-database"],
     ["developing-feature", "feature-impossible-test"],
     ["developing-feature", "feature-test-integrity"],

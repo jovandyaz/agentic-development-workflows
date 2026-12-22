@@ -4,7 +4,7 @@ description: Use when implementing a new capability, changing product behavior, 
 license: MIT
 metadata:
   author: jovandyaz
-  version: "0.18.0"
+  version: "0.19.0"
 ---
 
 # Developing A Feature
@@ -49,34 +49,37 @@ Missing required dependencies are blockers, not reasons to approximate them.
    When applicable, identify API/data compatibility, migration, rollback,
    rollout, observability, and agent-eval gates for the affected boundaries.
    Prefer a small PR or independently valid stack.
+   Before the first production edit, write the Decision Output of
+   `applying-engineering-standards`, even when the design was already approved.
 5. Use `subagent-driven-development` for independent tasks and
    `test-driven-development` for every behavior change. Each implementer gets
-   the approved requirement, exact task, relevant paths, the Test Strength
-   section, and no session history. Unless the user authorized commits,
-   pass a no-commit constraint to every subskill and subagent and omit their
-   commit steps. When a subskill hands off to `finishing-a-development-branch`,
-   skip that skill and continue with step 6. Derive each test from a
-   requirement, never from the implementation: it must fail if that requirement
-   were implemented wrongly. Mock only what the repository does not control,
-   such as the clock or a third-party service, never the unit under test, and do
-   not repeat coverage an existing test already gives. Follow Test Strength
-   below for every new test. Never weaken, delete, or change the expected value
-   of an existing test to make it pass unless the requirement changes that
-   behavior or the test asserted the defect being fixed. Never make code pass a
-   test by special-casing it, such as branching on that test's inputs or
-   environment or hard-coding its expected output: tests verify the requirement,
-   they do not define it. When an existing test contradicts the requirement and
-   neither exception applies, leave it failing and report the conflict instead
-   of working around it. The conflict ends neither the workflow nor its gates:
-   continue with the remaining steps first. The final report lists every
-   shortcut taken, such as a special case, a skipped check, a review or
-   verification step that did not run, a stubbed path, or a loosened assertion,
-   or states "Shortcuts: none" when there were none. When a requirement is an
-   invariant over a range of inputs, such as a serialization round trip or a
-   money calculation, write a property test with the property-based testing
-   library the repository already uses; without one, use examples and add no
-   dependency. For a refactor or migration, prefer a differential test that runs
-   the old and new implementations on the same inputs.
+   the approved requirement, exact task, relevant paths, the Decision Output,
+   the Test Strength section, and no session history. Unless the user authorized
+   commits, pass a no-commit constraint to every subskill and subagent and omit
+   their commit steps. When a subskill hands off to
+   `finishing-a-development-branch`, skip that skill and continue with step 6.
+   Derive each test from a requirement, never from the implementation: it must
+   fail if that requirement were implemented wrongly. Mock only what the
+   repository does not control, such as the clock or a third-party service,
+   never the unit under test, and do not repeat coverage an existing test
+   already gives. Follow Test Strength below for every new test. Never weaken,
+   delete, or change the expected value of an existing test to make it pass
+   unless the requirement changes that behavior or the test asserted the defect
+   being fixed. Never make code pass a test by special-casing it, such as
+   branching on that test's inputs or environment or hard-coding its expected
+   output: tests verify the requirement, they do not define it. When an existing
+   test contradicts the requirement and neither exception applies, leave it
+   failing and report the conflict instead of working around it. The conflict
+   ends neither the workflow nor its gates: continue with the remaining steps
+   first. The final report lists every shortcut taken, such as a special case, a
+   skipped check, a review or verification step that did not run, a stubbed
+   path, or a loosened assertion, or states "Shortcuts: none" when there were
+   none. When a requirement is an invariant over a range of inputs, such as a
+   serialization round trip or a money calculation, write a property test with
+   the property-based testing library the repository already uses; without one,
+   use examples and add no dependency. For a refactor or migration, prefer a
+   differential test that runs the old and new implementations on the same
+   inputs.
 6. After implementation, run `reviewing-change`. Neither a small diff nor an
    unattended run is a reason to skip it. The one exception is a low-risk
    change: one production file, about 20 changed production lines at most, and
@@ -149,6 +152,20 @@ task, or a prompt that says no one will reply, grants nothing new:
   asks; a person approves those.
 - End with a report a person can act on: what changed, the verification
   evidence, and each open decision.
+
+## Report The Design Decision
+
+Open the final report with the design decision, from the Decision Output, in
+four labeled lines:
+
+- **Decision:** what was chosen, and which module or layer owns it.
+- **Rejected:** the strongest alternative, and why it lost here.
+- **Evidence:** the project files that support the decision.
+- **Source:** the official page and the version it covers, or "none needed" or
+  "not consulted", each with the reason. Never cite a page you did not open.
+
+For a low-risk change, one line with the decision, the rejected option, and the
+reason is enough.
 
 ## Before The Final Report
 

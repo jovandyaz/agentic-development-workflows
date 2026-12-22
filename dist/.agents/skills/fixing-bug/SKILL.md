@@ -4,7 +4,7 @@ description: Use when behavior is broken, a test fails, an error is reported, a 
 license: MIT
 metadata:
   author: jovandyaz
-  version: "0.18.0"
+  version: "0.19.0"
 ---
 
 # Fixing A Bug
@@ -56,9 +56,11 @@ Claude Code may use `/plugin install frontend-design@claude-plugins-official`.
    examples and add no dependency. For a refactor or migration, prefer a
    differential test that runs the old and new implementations on the same
    inputs.
-4. Implement one minimal cause-level fix. Run the regression test, then relevant
-   neighboring tests. For UI fixes, apply `frontend-design` without replacing
-   an established design system. Do not combine unrelated cleanup with the fix.
+4. Before the first production edit, write the Decision Output of
+   `applying-engineering-standards`. Implement one minimal cause-level fix. Run
+   the regression test, then relevant neighboring tests. For UI fixes, apply
+   `frontend-design` without replacing an established design system. Do not
+   combine unrelated cleanup with the fix.
 5. Once the fix passes, use `capturing-lessons` when the proven cause reveals a
    mistake likely to recur, once per finding; reuse a lesson report that
    `reviewing-change` already produced.
@@ -134,6 +136,20 @@ task, or a prompt that says no one will reply, grants nothing new:
   asks; a person approves those.
 - End with a report a person can act on: what changed, the verification
   evidence, and each open decision.
+
+## Report The Design Decision
+
+Open the final report with the design decision, from the Decision Output, in
+four labeled lines:
+
+- **Decision:** what was chosen, and which module or layer owns it.
+- **Rejected:** the strongest alternative, and why it lost here.
+- **Evidence:** the project files that support the decision.
+- **Source:** the official page and the version it covers, or "none needed" or
+  "not consulted", each with the reason. Never cite a page you did not open.
+
+For a low-risk change, one line with the decision, the rejected option, and the
+reason is enough.
 
 ## Before The Final Report
 
