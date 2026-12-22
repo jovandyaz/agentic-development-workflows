@@ -17,6 +17,26 @@ const PREFIXES = new Set([
   "!", "if", "then", "else", "elif", "do", "while", "until",
 ]);
 const GIT_OPTIONS_WITH_VALUE = new Set(["-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--config-env"]);
+// Every long option of `git <command> --git-completion-helper-all`: git takes any unambiguous prefix, so `--fil` reads a file as `--file` does.
+const LONG_OPTIONS = {
+  commit: [
+    "quiet", "verbose", "file", "author", "date", "message", "reedit-message", "reuse-message", "fixup", "squash",
+    "reset-author", "trailer", "signoff", "template", "edit", "cleanup", "status", "gpg-sign", "all", "include",
+    "interactive", "patch", "unified", "inter-hunk-context", "only", "no-verify", "dry-run", "short", "branch",
+    "ahead-behind", "porcelain", "long", "null", "amend", "no-post-rewrite", "untracked-files", "pathspec-from-file",
+    "pathspec-file-nul", "allow-empty", "allow-empty-message", "verify", "post-rewrite",
+  ],
+  merge: [
+    "stat", "summary", "compact-summary", "log", "squash", "commit", "edit", "cleanup", "ff", "ff-only",
+    "rerere-autoupdate", "verify-signatures", "strategy", "strategy-option", "message", "file", "into-name", "verbose",
+    "quiet", "abort", "quit", "continue", "allow-unrelated-histories", "progress", "gpg-sign", "autostash",
+    "overwrite-ignore", "signoff", "no-verify", "verify",
+  ],
+  "interpret-trailers": [
+    "in-place", "trim-empty", "where", "if-exists", "if-missing", "only-trailers", "only-input", "unfold", "parse",
+    "no-divider", "trailer", "divider",
+  ],
+};
 const VALUE_FLAGS = "mFtCc";
 const MAX_BYTES = 1 << 20;
 const STDIN = /^\/(?:dev\/(?:stdin|fd\/0)|proc\/(?:self|thread-self)\/fd\/0)$/;
@@ -305,6 +325,15 @@ function gitCommand(words, start) {
     index += 1;
   }
   return { subcommand: words[index], start: index + 1, directories, templates };
+}
+
+// Spells out an abbreviated long option, such as `--fil` or `--trail=x`, as the option git resolves it to.
+function spellOut(subcommand, word) {
+  const [name, value] = word.split(/=(.*)/s);
+  const options = LONG_OPTIONS[subcommand];
+  if (!options || !/^--[a-z]/.test(name) || options.includes(name.slice(2))) return word;
+  const matches = options.filter((option) => option.startsWith(name.slice(2)));
+  return matches.length === 1 ? `--${matches[0]}${value === undefined ? "" : `=${value}`}` : word;
 }
 
 const writesMessage = ({ subcommand, start }, words) =>
@@ -616,9 +645,10 @@ function runShell({ segment, scope, stdin, redirected, readPipe }, name) {
 }
 
 function runGit(command, start, inputBecomesArguments) {
-  const { scope, raw, words, stdin } = command;
+  const { scope, stdin } = command;
   const { directory, state } = scope;
-  const git = gitCommand(words, start);
+  const git = gitCommand(command.words, start);
+  const [raw, words] = [command.raw, command.words].map((list) => list.map((word, index) => (index < git.start ? word : spellOut(git.subcommand, word))));
   state.sawGit = true;
   const ownText = TRAILER.test(words.slice(start).join(" ")) ? REASON : null;
   if (!writesMessage(git, words)) return git.subcommand === "interpret-trailers" ? worst([ownText, onlyTrailer(stdin)]) : null;

@@ -4,7 +4,7 @@ description: Use when implementing a new capability, changing product behavior, 
 license: MIT
 metadata:
   author: jovandyaz
-  version: "0.17.1"
+  version: "0.17.2"
 ---
 
 # Developing A Feature
