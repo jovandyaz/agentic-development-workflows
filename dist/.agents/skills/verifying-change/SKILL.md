@@ -4,7 +4,7 @@ description: Use when implementation or review is complete, before claiming succ
 license: MIT
 metadata:
   author: jovandyaz
-  version: "0.17.1"
+  version: "0.18.0"
 ---
 
 # Verifying A Change
@@ -44,6 +44,10 @@ A failing architecture check fails verification, even when every test passes.
 A violation that already fails at the base revision is reported as pre-existing
 and does not fail an unrelated change; never add a violation to a baseline,
 allowlist, or exception to pass.
+
+An acceptance or end-to-end check asserts each result the user sees along the
+path and the final stored state, read separately from the response or message
+under test. When the stored state cannot be read, report that as a gap.
 
 Use the repository's documented commands and package manager. Do not treat lint,
 typecheck, targeted tests, or a previous run as proof of another claim.
@@ -111,7 +115,11 @@ step 1's authorization check. Fix a finding about a commit that already exists
 in a new commit, or report it; never amend, fold a fixup into, or otherwise
 rewrite that commit unless the user asks after seeing the report.
 
-Report passed, failed, and not-run checks separately. Never soften a failure
+Report passed, failed, and not-run checks separately. List a test reported as
+unproven or not verified with the not-run checks: it is not evidence for its
+criterion. A check that replaces a service the repository runs, such as its
+database, with a mock or a fake is not evidence for behavior that depends on
+that service: never list it as passed for that criterion. Never soften a failure
 into a success claim.
 
 If every check passes, apply authorization independently:

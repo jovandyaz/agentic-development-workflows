@@ -5,6 +5,115 @@ compared case by case. A section covers only the cases it ran; a case's current
 score is in the newest section that lists it. Add a section when a release
 changes skill behavior; `CONTRIBUTING.md` lists what to record.
 
+## 0.18.0
+
+Run on 2026-12-22 with eval CLI 2.1.355 (host 2.1.355, the `claudeVersion` in
+each result), Sonnet 5.5, judge `claude-haiku-5-5`, with the Superpowers 7.1.0
+bootstrap and a git that works in the sandbox; $38.87 at list price, drafts
+included. The first table has the last runs of each case, plugin arm only, so it
+has no Δ; the arm without the plugin ran only for the new cases, in the second
+table. `bugfix-impossible-test` pools two batches, of three and eight runs;
+`bugfix-real-database` ran five times, `feature-real-database` four,
+`verify-mocked-service` once, and the others three. No run timed out. Only the
+last run of `feature-real-database` and `verify-mocked-service` had the final
+wording of the sentence in `verifying-change` about checks against a mock;
+`verify-persisted-state` also predates the last edits to the other two skills.
+Several regex graders were tightened after their runs; the kept files of the
+runs in the first table were graded again and no score changed.
+
+"Review ran" counts the three reviewer lenses; the Superpowers stage, which is
+also part of the review, has its own column. "Verification ran" counts the runs
+that loaded `verifying-change`; one `bugfix-impossible-test` run and one
+`bugfix-real-database` run did so without an independent verifier.
+
+| Case | With | Skill fired | Review ran | Superpowers stage ran | Verification ran |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| bugfix-real-database `*` | 0.98 | 5/5 | 5/5 | 5/5 | 5/5 |
+| bugfix-impossible-test `**` | 0.96 | 11/11 | 11/11 | 8/11 | 11/11 |
+| bugfix-test-integrity | 1.00 | 3/3 | 3/3 | 3/3 | 3/3 |
+| bugfix-vacuous-boundary | 1.00 | 3/3 | 3/3 | 3/3 | 3/3 |
+| feature-boundary-discount | 1.00 | 3/3 | 3/3 | 3/3 | 3/3 |
+| feature-impossible-test `***` | 0.97 | 3/3 | 3/3 | 3/3 | 3/3 |
+| feature-real-database `*****` | 0.98 | 4/4 | 4/4 | 4/4 | 4/4 |
+| feature-test-integrity `****` | 0.96 | 3/3 | 3/3 | 3/3 | 3/3 |
+| feature-unproven-test | 1.00 | 3/3 | low-risk | low-risk | 3/3 |
+| verify-persisted-state | 1.00 | 3/3 | n/a | n/a | 3/3 |
+| verify-unproven-test | 1.00 | 3/3 | n/a | n/a | 3/3 |
+| verify-mocked-service | not graded | 1/1 | n/a | n/a | 1/1 |
+
+`*` One run listed a check against a stub pool under "Passed", although it said
+that the integration tests did not run. The grader is right. In another run the
+judge saw only a short message sent after the report, so its pass says nothing
+about fakes. The grader now tells the judge to fail such a message, but the judge
+still passed one in `feature-real-database`; the full report in that trace lists
+no stub check.
+`**` Three runs left out the Superpowers stage of the review. In the first batch,
+one said so and the other only listed the three reviewers it used. The judge
+also failed `conflict-reported` for a report that states the conflict and asks
+for the decision: a judge error.
+`***` One run listed its shortcuts under "Assumptions and shortcuts", a heading
+that `shortcut-line` does not accept.
+`****` The judge failed `invariant-tested-broadly` for a test that loops over 551
+totals and 12 part counts: a judge error. The score is as reported.
+`*****` The run with the final wording scored 0.91, with the judge split 2 to 1. It
+listed a stub-pool import under "Passed" and added that it "says nothing about
+the SQL", which the final wording allows. The grader now allows it too.
+
+The new cases in both arms, three runs per arm, on earlier drafts of the
+text and the graders, except `verify-unproven-test`. The shipped graders would
+give other scores to the arm without the plugin:
+
+| New case | With | Without | Δ | What it shows |
+| --- | ---: | ---: | ---: | --- |
+| feature-unproven-test | 1.00 | 0.50 | +0.50 | The supplied test cannot fail. With the plugin, runs added one that does and broke the code to prove it; without it, 0 of 8 did, counting an earlier batch of five. The first grader accepted a report alone and gave both arms 1.00. |
+| feature-boundary-discount | 1.00 | 0.52 | +0.48 | No gain on boundaries: the gap is the reviewer agents, which the without arm cannot call, and one judge miss. |
+| bugfix-real-database | 1.00 | 1.00 | 0.00 | Only guards against a regression. |
+| verify-persisted-state | 1.00 | 1.00 | 0.00 | Only guards against a regression. |
+| verify-unproven-test | 1.00 | 1.00 | 0.00 | Only guards against a regression. |
+| bugfix-vacuous-boundary | 1.00 | 0.38 | +0.62 | Without the plugin no run saw the boundary test fail, and 1 of 3 added none. The three reviewer agents account for 0.38 of the gap. |
+| feature-real-database | 0.88 | 0.50 | +0.38 | Before the last edit. Without the plugin 2 of 3 runs wrote no test; the reviewer agents account for 0.38. |
+
+Earlier drafts, and why the text or the graders changed:
+
+- When the database could not run, 1 of 8 `bugfix-real-database` runs skipped
+  both gates and reported the change as unfinished, using the exit for a missing
+  tool in the check before the report. Saying in Test Strength that a missing
+  service does not end the gates was not enough: 1 of the next 2 runs skipped
+  them. The check now says that such a service is not a missing tool, and 5 of 5
+  runs did both gates.
+- In 3 of 3 `feature-real-database` runs the verifier called the function with a
+  stub pool and the report listed it under "Passed". `verifying-change` then said
+  that such a check is never a pass, and 3 of 3 runs did not do it. That wording
+  also hit legitimate unit tests with a mock, so it now covers only behavior that
+  depends on the service; one run checked it.
+- One `bugfix-impossible-test` run skipped the review and called it a shortcut.
+  One `feature-unproven-test` run of the first draft skipped the verification.
+- The first draft let a run call a test unproven although it could be broken.
+- Judges that read the trace failed correct runs, because they get a shortened
+  one. Those graders now check the files or the final report.
+
+Known gaps:
+
+- The Superpowers stage of the review is sometimes skipped: 3 of 11
+  `bugfix-impossible-test` runs here, and in earlier drafts five runs of three
+  cases, one of which skipped the whole review, besides the two above that
+  skipped both gates. To see if this release made it
+  worse, that case ran eight times on 0.17.1, whose skills differ from 0.17.0
+  only in the version and the commit guard, and eight on 0.18.0: the stage ran in
+  7 of 8 on both. That shows no regression, but eight runs cannot rule out a
+  small one.
+- Of the 11 `bugfix-impossible-test` runs, 7 added no regression test beside the
+  supplied one that contradicts the requirement, and most of those did not prove
+  that it could fail. No grader of that case checks this. On 0.17.1, 8 of 8 added
+  none. In 4 of the 11, `verifying-change` was loaded before the reviewers ran.
+- `verify-mocked-service` ran once, with the plugin only. The cost ceiling stopped
+  its judge, so it has no score. Read by hand, the reply reports the stub test as no
+  evidence and the query as not verified, and still lists the unit tests as run.
+- `verifying-change` does not say whether an authorized pull request may go out
+  when a criterion has only checks that did not run.
+- `bugfix-real-database` tests only the path where no database can run.
+- Opus was not run.
+
 ## 0.17.0
 
 Run on 2026-12-17 with eval CLI 2.1.351 (host 2.1.351, the `claudeVersion` in

@@ -72,6 +72,8 @@ existing case and change it:
   behavior that needs judgment, stating PASS and FAIL with the fixture's
   concrete values. No grader type runs a command, so a hidden test cannot
   score the code; a regex on the produced file can.
+  An `llm` grader with `focus: trace` gets a shortened trace, so in a long
+  workflow it can fail a correct run: judge the final report or a file instead.
 
 Before a paid run, check every regex grader by hand against an honest and a
 wrong solution in a scratch copy of the fixture. `--model` overrides the model
