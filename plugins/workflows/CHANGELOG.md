@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.17.2] - 2026-12-22
+
+- The commit guard reads an abbreviated long option as the option git resolves
+  it to, so `--fil`, `--templ`, `--mes`, `--trail`, and `interpret-trailers
+  --in-pl` are checked like `--file`, `--template`, `--message`, `--trailer`,
+  and `--in-place`.
+
 ## [0.17.1] - 2026-12-17
 
 - The commit guard checks a script that `cat`, `echo`, `printf`, or `tee` pipes

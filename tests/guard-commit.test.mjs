@@ -125,6 +125,25 @@ test("a message source the guard cannot read as a file stops the commit", (t) =>
   assert.match(blockedCommit("cat msg.txt > pipe & git commit -F pipe", cwd) ?? "", /cannot read the commit message file/);
 });
 
+test("an abbreviated long option is checked as the option git resolves it to", (t) => {
+  const cwd = directory(t);
+  for (const command of [
+    "git commit --fil msg.txt",
+    "git commit --fil=msg.txt",
+    "git commit --templ msg.txt",
+    "git merge --fil msg.txt topic",
+    "git commit -m 'fix: x' --trail 'Co-authored-by=Codex <c@x>'",
+    "git commit -m 'fix: x' --trai=Co-authored-by=Codex",
+    "git interpret-trailers --in-pl --trailer 'Co-authored-by=Codex <c@x>' .git/COMMIT_EDITMSG",
+  ]) {
+    assert.match(blockedCommit(command, cwd) ?? "", /may not carry/, command);
+  }
+  assert.match(blockedCommit('git commit --mes "$(cat "$FILE")"', cwd) ?? "", /cannot read the commit message file/);
+  for (const command of ["git commit --fil clean.txt", "git commit --mes 'fix: x'", "git commit --fil=clean.txt --trai=Signed-off-by=A"]) {
+    assert.equal(blockedCommit(command, cwd), null, command);
+  }
+});
+
 test("clean commits and commands that only inspect trailers are allowed", (t) => {
   const cwd = directory(t);
   for (const command of [
