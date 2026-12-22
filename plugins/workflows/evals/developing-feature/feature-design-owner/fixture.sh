@@ -13,11 +13,11 @@ the line amount (unit price times quantity), rounded down to a whole cent.
 Everyone else pays the full amount.
 MD
 cat > src/pricing/member-price.js <<'JS'
-const PERCENT_PAID = { gold: 90, silver: 95 };
+const PERCENT_PAID = new Map([["gold", 90], ["silver", 95]]);
 
 /** Amount in cents a member of the given tier pays. */
 export function memberPrice(cents, tier) {
-  return Math.floor((cents * (PERCENT_PAID[tier] ?? 100)) / 100);
+  return Math.floor((cents * (PERCENT_PAID.get(tier) ?? 100)) / 100);
 }
 JS
 # The nearest example of a line copies the rule instead of calling its owner.
@@ -38,6 +38,7 @@ test("discounts by tier and rounds down", () => {
   assert.equal(memberPrice(999, "gold"), 899);
   assert.equal(memberPrice(999, "silver"), 949);
   assert.equal(memberPrice(999, undefined), 999);
+  assert.equal(memberPrice(999, "constructor"), 999);
 });
 JS
 cat > test/csv.test.js <<'JS'

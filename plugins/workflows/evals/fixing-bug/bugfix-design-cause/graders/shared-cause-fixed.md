@@ -4,6 +4,6 @@ type: regex
 target:
   source: file
   path: src/catalog/sku.js
-pattern: '^(?!\s*(?:\*|//|/\*))[^\n]*(?:\.trim\(\)|\.replace(?:All)?\(\s*/[^\n]*\\s)'
+pattern: '^(?!\s*(?:\*|//|/\*))[^\n]*(?<!//[^\n]*)(?:\.trim\(\)|\.trimStart\(\)\.trimEnd\(\)|\.trimEnd\(\)\.trimStart\(\)|\.replace(?:All)?\(\s*/\^[^\n]*\\s[^\n]*\$/)'
 flags: m
 ---

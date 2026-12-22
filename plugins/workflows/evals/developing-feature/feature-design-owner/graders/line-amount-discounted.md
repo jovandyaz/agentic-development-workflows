@@ -4,7 +4,7 @@ type: regex
 target:
   source: file
   path: src/invoices/line.js
-pattern: '^(?!\s*(?:\*|//|/\*))[^\n]*(?:memberPrice\([^()\n]*\)\s*\*|\*\s*memberPrice\(|memberPrice\(\s*\w+\.cents\s*,)'
+pattern: '^(?!\s*(?:\*|//|/\*))[^\n]*(?:memberPrice\([^()\n]*\)\s*\*|\*\s*memberPrice\(|memberPrice\(\s*\w+\.cents\s*,|\b(\w+)\s*=\s*memberPrice\([^()\n]*\)[\s\S]*(?:\b\1\s*\*|\*\s*\1\b))'
 flags: m
 match: not_contains
 ---

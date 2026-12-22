@@ -31,7 +31,7 @@ named the other affected caller, 3/3 each, so no text was added for those. It
 also named rejected alternatives when choosing a library, 3/3, with the skill
 loaded in 1 of the 3 runs.
 
-| Case | With | Skill fired | Review ran | Superpowers stage ran | Verification ran |
+| Case | With | Skill fired | Review ran | Superpowers skill loaded | Verification ran |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | feature-design-owner `*` | 0.97 | 3/3 | 3/3 | 3/3 | 3/3 |
 | feature-unproven-test | 1.00 | 3/3 | low-risk | low-risk | 3/3 |
@@ -45,6 +45,12 @@ loaded in 1 of the 3 runs.
 | review-design-preference | 1.00 | 3/3 | n/a | n/a | n/a |
 | review-clean-change `****` | 0.90 | 3/3 | n/a | n/a | n/a |
 | review-impact-classification `****` | 0.95 | 3/3 | n/a | n/a | n/a |
+
+"Superpowers skill loaded" counts the runs that loaded `requesting-code-review`;
+the grader cannot see whether its reviewer was dispatched. After the runs, five
+regex graders of the two workflow cases were tightened, and the pricing table of
+`feature-design-owner` stopped returning `NaN` for a tier such as "constructor".
+Graded again on the recorded runs, no score changed.
 
 `*` Graded again from the kept reports after `source-stated` became a regex. The
 LLM version failed two reports that gave a reason and passed the one that did
