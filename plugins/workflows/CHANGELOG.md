@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.18.0] - 2026-12-22
+
+- `developing-feature` gives each threshold, limit, or range in the acceptance
+  criteria an exact example at the boundary and just past it. It asks only when
+  the requirement allows more than one result; an unattended run chooses one and
+  reports it as an assumption.
+- `developing-feature` and `fixing-bug` show that each new test can fail. A test
+  that passed on its first run, or failed only because the code did not exist
+  yet, is proven by breaking the behavior and undoing that edit. Only a test
+  that cannot run or be broken in that environment, or a supplied test that
+  still passes with the behavior broken, is reported as unproven.
+- Both test the services the repository runs, such as its database, for real.
+  When one cannot run, the test is written and reported as not verified instead
+  of passing against a mock, and review and verification still run.
+- Both pair every invariant with a test that fixes the exact result.
+- `verifying-change` checks each result the user sees and the final stored
+  state, read separately from the message under test, and does not count
+  unproven or not verified tests as evidence, nor a check against a mock of the
+  repository's own database or service for behavior that depends on it.
+
 ## [0.17.1] - 2026-12-17
 
 - The commit guard checks a script that `cat`, `echo`, `printf`, or `tee` pipes

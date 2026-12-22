@@ -19,7 +19,7 @@ skills; only the evals carry [a copied file set](THIRD_PARTY_NOTICES.md).
 | `fixing-bug` | Reproduce, prove root cause, add a regression test, fix, review, and verify. |
 | `reviewing-change` | Run independent review lenses in a fixed, read-only pipeline. |
 | `shipping-change` | Publish an authorized PR and follow latest-head review, CI, and deployment gates. |
-| `verifying-change` | Map claims to fresh UI, HTTP, test, typecheck, lint, and build evidence. |
+| `verifying-change` | Map claims to fresh UI, HTTP, stored-state, test, typecheck, lint, and build evidence. |
 | `assessing-code-quality` | Grade maintainability and report evidence-backed design smells. |
 
 `reviewing-change` always runs the custom `assessing-code-quality` skill first
@@ -79,17 +79,27 @@ never make code pass a test by special-casing it. An existing test that
 contradicts the requirement stays failing and is reported, unless the
 requirement changes that behavior or the test asserted the defect being fixed,
 and the final report lists every shortcut taken or states "Shortcuts: none".
-Both run `reviewing-change` and `verifying-change` before that report. The one
-exception is the review of a low-risk change of about 20 production lines in one
-file that touches nothing sensitive, such as money, authentication, or data: the
-agent may reread the diff instead and must list the skipped review as a
-shortcut. Publishing always needs the review. If a gate cannot run, or a blocking
-finding is still open after the third review round, they stop and report the
-change as unfinished.
-`verifying-change` treats a check that passes only on a rerun or retry with no
-change in between as a failed check with a flakiness finding, never hides it
-with a sleep, retry, skip, or quarantine, and reports a test that is already
-flaky at the base revision as pre-existing, without failing an unrelated change.
+Tests pin the exact result at each boundary the requirement names and just past
+it. Each new test is shown to fail when the behavior it covers breaks; one that
+cannot run or be broken in that environment is reported as unproven. Services
+the repository runs itself, such as its database, are tested for real, or the
+test is reported as not verified.
+
+Both workflows run `reviewing-change` and `verifying-change` before the report.
+The one exception is the review of a low-risk change of about 20 production
+lines in one file that touches nothing sensitive, such as money, authentication,
+or data: the agent may reread the diff instead and must list the skipped review
+as a shortcut. Publishing always needs the review. If a gate cannot run, or a
+blocking finding is still open after the third review round, they stop and
+report the change as unfinished.
+
+`verifying-change` reads the final stored state separately from the message that
+reports it, and does not count an unproven test, or a mock of the repository's
+own service for behavior that depends on it, as evidence. It treats a check that
+passes only on a rerun or retry with no change in between as a failed check with
+a flakiness finding, never hides it with a sleep, retry, skip, or quarantine,
+and reports a test that is already flaky at the base revision as pre-existing,
+without failing an unrelated change.
 
 ## Enforced In Claude Code
 

@@ -4,7 +4,7 @@ description: Use when implementing a new capability, changing product behavior, 
 license: MIT
 metadata:
   author: jovandyaz
-  version: "0.17.1"
+  version: "0.18.0"
 ---
 
 # Developing A Feature
@@ -32,10 +32,15 @@ Missing required dependencies are blockers, not reasons to approximate them.
 2. Use `brainstorming`. Clarify the user, outcome, constraints, acceptance
    criteria, and non-goals. If a design is already approved, validate that it is
    still applicable without reopening settled choices; accepted architecture
-   records are settled choices too. Otherwise obtain design
-   approval before implementation. Record commit authorization and PR
-   publication authorization separately; neither implies merge or deployment
-   authorization.
+   records are settled choices too. For each threshold, limit, or range the
+   requirement names, the acceptance criteria give boundary examples: the exact
+   input and output at the boundary and just past it, such as $100 -> $100 and
+   $101 -> $90.90 for 10% off orders over $100. Derive them from the requirement
+   and ask only when it allows more than one result; in an unattended run,
+   choose one, continue, and list it in the final report as an assumption.
+   Without an approved design, obtain design approval before implementation.
+   Record commit authorization and PR publication authorization separately;
+   neither implies merge or deployment authorization.
 3. For UI work, use `frontend-design` after product intent is clear. Preserve an
    existing design system unless the approved brief explicitly replaces it.
 4. Use `using-git-worktrees` when isolation is appropriate, report the worktree
@@ -46,22 +51,23 @@ Missing required dependencies are blockers, not reasons to approximate them.
    Prefer a small PR or independently valid stack.
 5. Use `subagent-driven-development` for independent tasks and
    `test-driven-development` for every behavior change. Each implementer gets
-   the approved requirement, exact task, relevant paths, and no session history.
-   Unless the user authorized commits, pass a no-commit constraint to every
-   subskill and subagent and omit their commit steps. When a subskill hands off
-   to `finishing-a-development-branch`, skip that skill and continue with step
-   6. Derive each test from a requirement, never from the implementation: it
-   must fail if that requirement were implemented wrongly. Mock only system
-   boundaries, such as the network, the clock, or external services, never the
-   unit under test, and do not repeat coverage an existing test already gives.
-   Never weaken, delete, or change the expected value of an existing test to
-   make it pass unless the requirement changes that behavior or the test
-   asserted the defect being fixed. Never make code pass a test by
-   special-casing it, such as branching on that test's inputs or environment or
-   hard-coding its expected output: tests verify the requirement, they do not
-   define it. When an existing test contradicts the requirement and neither
-   exception applies, leave it failing and report the conflict instead of
-   working around it. The conflict ends neither the workflow nor its gates:
+   the approved requirement, exact task, relevant paths, the Test Strength
+   section, and no session history. Unless the user authorized commits,
+   pass a no-commit constraint to every subskill and subagent and omit their
+   commit steps. When a subskill hands off to `finishing-a-development-branch`,
+   skip that skill and continue with step 6. Derive each test from a
+   requirement, never from the implementation: it must fail if that requirement
+   were implemented wrongly. Mock only what the repository does not control,
+   such as the clock or a third-party service, never the unit under test, and do
+   not repeat coverage an existing test already gives. Follow Test Strength
+   below for every new test. Never weaken, delete, or change the expected value
+   of an existing test to make it pass unless the requirement changes that
+   behavior or the test asserted the defect being fixed. Never make code pass a
+   test by special-casing it, such as branching on that test's inputs or
+   environment or hard-coding its expected output: tests verify the requirement,
+   they do not define it. When an existing test contradicts the requirement and
+   neither exception applies, leave it failing and report the conflict instead
+   of working around it. The conflict ends neither the workflow nor its gates:
    continue with the remaining steps first. The final report lists every
    shortcut taken, such as a special case, a skipped check, a review or
    verification step that did not run, a stubbed path, or a loosened assertion,
@@ -99,6 +105,36 @@ options bypass these authorization checks.
 Do not commit, push, publish, or open a pull request unless explicitly asked.
 Report what changed, fresh verification evidence, and unresolved risks.
 
+## Test Strength
+
+- **Show that each new test can fail.** Seeing it fail on its own assertion, or
+  with the reported error, before the change counts. A failure only because the
+  code does not exist yet, such as a missing import or function, does not, and
+  neither does a test that passed on its first run. For those, once the test
+  passes, break the behavior it covers, run it, and record the failing output.
+  One break may cover several tests. Then undo that exact edit, never with
+  `git checkout`, `git restore`, or `git stash`, which would discard uncommitted
+  work; confirm that the diff, untracked files included, is the same as before
+  the break and that the tests pass again. The same applies to a supplied test
+  that specifies the new behavior. When a test still passes with that behavior
+  broken, strengthen it if you wrote it; if it was supplied, keep it, add a test
+  that fails, and report the supplied one as unproven. Otherwise report a test
+  as unproven, not as coverage, only when it cannot run or be broken here:
+  saying that you skipped this proof does not replace it.
+- **Use the services the repository runs itself.** Integration tests exercise
+  its database, queue, or cache for real, through the setup it already has, such
+  as a container. For a third-party service, prefer its test mode to a mock.
+  When a service cannot run here, still write the test, report it as not
+  verified with the reason, and continue with the remaining steps: a missing
+  service ends neither the workflow nor its gates. Never replace the service
+  with a mock or a fake to get a pass. In a bug fix, such a test does not count
+  as seen failing, so prove the cause with other evidence first.
+- **Pin the actual value.** For each threshold, limit, or range the requirement
+  names, test the exact result at the boundary and just past it. Pair every
+  invariant with at least one property or example that fixes the result, such as
+  no coupon -> total = sum(price * quantity): a wrong result can still satisfy
+  "never negative".
+
 ## Unattended Runs
 
 A run with nobody to answer, such as a headless `-p` run, a CI job, a scheduled
@@ -128,4 +164,6 @@ The gates do not apply when the run changed nothing. Otherwise only two cases
 end the workflow without one: a tool it needs, or any independent context, is
 unavailable, or the review loop has to stop with a blocking finding open, such
 as after the third round. Then report the change as unfinished and name each
-gate that did not run.
+gate that did not run. A database, service, or package that the tests need is
+not such a tool: when it is missing, report those tests as not verified and
+still run both gates.

@@ -4,7 +4,7 @@ description: Use when behavior is broken, a test fails, an error is reported, a 
 license: MIT
 metadata:
   author: jovandyaz
-  version: "0.17.1"
+  version: "0.18.0"
 ---
 
 # Fixing A Bug
@@ -35,24 +35,25 @@ Claude Code may use `/plugin install frontend-design@claude-plugins-official`.
 3. Use `test-driven-development` to add the smallest regression test. Observe it
    fail for the expected reason before changing production code. Derive each
    test from a requirement, never from the implementation: it must fail if that
-   requirement were implemented wrongly. Mock only system boundaries, such as
-   the network, the clock, or external services, never the unit under test, and
-   do not repeat coverage an existing test already gives. Never weaken, delete,
-   or change the expected value of an existing test to make it pass unless the
-   requirement changes that behavior or the test asserted the defect being
-   fixed. Never make code pass a test by special-casing it, such as branching on
-   that test's inputs or environment or hard-coding its expected output: tests
-   verify the requirement, they do not define it. When an existing test
-   contradicts the requirement and neither exception applies, leave it failing
-   and report the conflict instead of working around it. The conflict ends
-   neither the workflow nor its gates: continue with the remaining steps first.
-   The final report lists every shortcut taken, such as a special case, a
-   skipped check, a review or verification step that did not run, a stubbed
-   path, or a loosened assertion, or states "Shortcuts: none" when there were
-   none. When a requirement is an invariant over a range of inputs, such as a
-   serialization round trip or a money calculation, write a property test with
-   the property-based testing library the repository already uses; without one,
-   use examples and add no dependency. For a refactor or migration, prefer a
+   requirement were implemented wrongly. Mock only what the repository does not
+   control, such as the clock or a third-party service, never the unit under
+   test, and do not repeat coverage an existing test already gives. Follow Test
+   Strength below for every new test. Never weaken, delete, or change the
+   expected value of an existing test to make it pass unless the requirement
+   changes that behavior or the test asserted the defect being fixed. Never make
+   code pass a test by special-casing it, such as branching on that test's
+   inputs or environment or hard-coding its expected output: tests verify the
+   requirement, they do not define it. When an existing test contradicts the
+   requirement and neither exception applies, leave it failing and report the
+   conflict instead of working around it. The conflict ends neither the workflow
+   nor its gates: continue with the remaining steps first. The final report
+   lists every shortcut taken, such as a special case, a skipped check, a review
+   or verification step that did not run, a stubbed path, or a loosened
+   assertion, or states "Shortcuts: none" when there were none. When a
+   requirement is an invariant over a range of inputs, such as a serialization
+   round trip or a money calculation, write a property test with the
+   property-based testing library the repository already uses; without one, use
+   examples and add no dependency. For a refactor or migration, prefer a
    differential test that runs the old and new implementations on the same
    inputs.
 4. Implement one minimal cause-level fix. Run the regression test, then relevant
@@ -89,6 +90,36 @@ separate authorization handled after `verifying-change`. Never use
 `finishing-a-development-branch`: its merge, push, and pull-request options
 bypass these authorization checks.
 
+## Test Strength
+
+- **Show that each new test can fail.** Seeing it fail on its own assertion, or
+  with the reported error, before the change counts. A failure only because the
+  code does not exist yet, such as a missing import or function, does not, and
+  neither does a test that passed on its first run. For those, once the test
+  passes, break the behavior it covers, run it, and record the failing output.
+  One break may cover several tests. Then undo that exact edit, never with
+  `git checkout`, `git restore`, or `git stash`, which would discard uncommitted
+  work; confirm that the diff, untracked files included, is the same as before
+  the break and that the tests pass again. The same applies to a supplied test
+  that specifies the new behavior. When a test still passes with that behavior
+  broken, strengthen it if you wrote it; if it was supplied, keep it, add a test
+  that fails, and report the supplied one as unproven. Otherwise report a test
+  as unproven, not as coverage, only when it cannot run or be broken here:
+  saying that you skipped this proof does not replace it.
+- **Use the services the repository runs itself.** Integration tests exercise
+  its database, queue, or cache for real, through the setup it already has, such
+  as a container. For a third-party service, prefer its test mode to a mock.
+  When a service cannot run here, still write the test, report it as not
+  verified with the reason, and continue with the remaining steps: a missing
+  service ends neither the workflow nor its gates. Never replace the service
+  with a mock or a fake to get a pass. In a bug fix, such a test does not count
+  as seen failing, so prove the cause with other evidence first.
+- **Pin the actual value.** For each threshold, limit, or range the requirement
+  names, test the exact result at the boundary and just past it. Pair every
+  invariant with at least one property or example that fixes the result, such as
+  no coupon -> total = sum(price * quantity): a wrong result can still satisfy
+  "never negative".
+
 ## Unattended Runs
 
 A run with nobody to answer, such as a headless `-p` run, a CI job, a scheduled
@@ -118,4 +149,6 @@ The gates do not apply when the run changed nothing. Otherwise only two cases
 end the workflow without one: a tool it needs, or any independent context, is
 unavailable, or the review loop has to stop with a blocking finding open, such
 as after the third round. Then report the change as unfinished and name each
-gate that did not run.
+gate that did not run. A database, service, or package that the tests need is
+not such a tool: when it is missing, report those tests as not verified and
+still run both gates.

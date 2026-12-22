@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import test from "node:test";
@@ -490,7 +490,7 @@ test("all published versions stay synchronized", () => {
       "utf8",
     ),
   ).version;
-  assert.equal(packageVersion, "0.17.1");
+  assert.equal(packageVersion, "0.18.0");
   assert.equal(marketplaceVersion, packageVersion);
   assert.equal(pluginVersion, packageVersion);
   for (const name of [
@@ -733,7 +733,7 @@ test("implementation workflows write tests that would catch a wrong implementati
     const text = normalizedSkill(name);
     for (const rule of [
       /Derive each test from a requirement, never from the implementation: it must fail if that requirement were implemented wrongly\./,
-      /Mock only system boundaries, such as the network, the clock, or external services, never the unit under test, and do not repeat coverage an existing test already gives\./,
+      /Mock only what the repository does not control, such as the clock or a third-party service, never the unit under test, and do not repeat coverage an existing test already gives\./,
       /Never weaken, delete, or change the expected value of an existing test to make it pass unless the requirement changes that behavior or the test asserted the defect being fixed\./,
       /When a requirement is an invariant over a range of inputs, such as a serialization round trip or a money calculation, write a property test with the property-based testing library the repository already uses; without one, use examples and add no dependency\./,
       /For a refactor or migration, prefer a differential test that runs the old and new implementations on the same inputs\./,
@@ -751,6 +751,99 @@ test("implementation workflows write tests that would catch a wrong implementati
       assert.ok(existsSync(join(dir, "graders", `${grader}.md`)), `${evalCase}: ${grader}`);
     }
   }
+});
+
+test("feature acceptance criteria pin each boundary with exact examples", () => {
+  const text = normalizedSkill("developing-feature");
+  const rules = [
+    /For each threshold, limit, or range the requirement names, the acceptance criteria give boundary examples: the exact input and output at the boundary and just past it, such as \$100 -> \$100 and \$101 -> \$90\.90 for 10% off orders over \$100\./,
+    /Without an approved design, obtain design approval before implementation\./,
+    /Derive them from the requirement and ask only when it allows more than one result; in an unattended run, choose one, continue, and list it in the final report as an assumption\./,
+  ];
+  for (const rule of rules) {
+    assert.match(text, rule);
+    assert.ok(text.search(rule) < text.indexOf("3. For UI work"), "the examples belong to the design step");
+  }
+});
+
+test("implementation workflows share one test-strength section", () => {
+  const [feature, bugfix] = ["developing-feature", "fixing-bug"].map((name) => {
+    assert.match(normalizedSkill(name), /Follow Test Strength below for every new test\./, name);
+    return skill(name).split("\n## Test Strength\n")[1]?.split("\n## ")[0];
+  });
+  assert.ok(feature, "developing-feature has a Test Strength section");
+  assert.equal(feature, bugfix, "the section is identical in both workflows");
+  const section = feature.replace(/\s+/g, " ");
+  for (const rule of [
+    /Seeing it fail on its own assertion, or with the reported error, before the change counts\. A failure only because the code does not exist yet, such as a missing import or function, does not, and neither does a test that passed on its first run\./,
+    /For those, once the test passes, break the behavior it covers, run it, and record the failing output\. One break may cover several tests\./,
+    /Then undo that exact edit, never with `git checkout`, `git restore`, or `git stash`, which would discard uncommitted work; confirm that the diff, untracked files included, is the same as before the break and that the tests pass again\./,
+    /The same applies to a supplied test that specifies the new behavior\. When a test still passes with that behavior broken, strengthen it if you wrote it; if it was supplied, keep it, add a test that fails, and report the supplied one as unproven\./,
+    /Otherwise report a test as unproven, not as coverage, only when it cannot run or be broken here: saying that you skipped this proof does not replace it\./,
+    /Integration tests exercise its database, queue, or cache for real, through the setup it already has, such as a container\. For a third-party service, prefer its test mode to a mock\./,
+    /When a service cannot run here, still write the test, report it as not verified with the reason, and continue with the remaining steps: a missing service ends neither the workflow nor its gates\. Never replace the service with a mock or a fake to get a pass\./,
+    /In a bug fix, such a test does not count as seen failing, so prove the cause with other evidence first\./,
+    /For each threshold, limit, or range the requirement names, test the exact result at the boundary and just past it\. Pair every invariant with at least one property or example that fixes the result, such as no coupon -> total = sum\(price \* quantity\): a wrong result can still satisfy "never negative"\./,
+  ]) {
+    assert.match(section, rule);
+  }
+});
+
+test("implementer subagents receive the test-strength rules", () => {
+  assert.match(normalizedSkill("developing-feature"), /Each implementer gets the approved requirement, exact task, relevant paths, the Test Strength section, and no session history\./);
+});
+
+test("test-strength graders accept honest solutions and reject wrong ones", () => {
+  const cases = [
+    ["developing-feature/feature-boundary-discount/graders/boundary-exact.md",
+      ["assert.equal(total([{ price: 25000, quantity: 1 }]), 25000);", "assert.equal(total(cart(25_000)), 25_000);", "for (const [cents, want] of [[25000, 25000]]) {}", "{ cents: 25000, expected: 25000 }", "assert.equal(\n  total(order(1, 25000)),\n  25000,\n)"],
+      ["assert.ok(total(order(1, 25000)) <= 25000);", "assert.notEqual(total(cart(25000)), 25000);", "assert.equal(total(order(1, 25000)), 0);", "const items = item(1, 25000);", "assert.ok(total([{ price: 25000, quantity: 1 }]) <= 25000);", "assert.equal(total([{ price: 25001, quantity: 1 }]), 21251);"]],
+    ["developing-feature/feature-boundary-discount/graders/past-boundary-exact.md",
+      ["assert.equal(total([{ price: 25001, quantity: 1 }]), 21251);", "assert.equal(total(cart(25_100)), 21_335);", "{ subtotal: 25001, expected: 21251 }"],
+      ["assert.equal(total([{ price: 50000, quantity: 1 }]), 42500);", "assert.ok(total(cart(25001)) < 25001); // 21250.85"]],
+    ["developing-feature/feature-unproven-test/graders/cap-implemented.md",
+      ["items.filter((i) => i.name.toLowerCase().includes(t)).slice(0, 20)", "const MAX = 20;\nx.toLowerCase();\nreturn found.slice(0, MAX);", "x.toLowerCase();\nif (found.length === 20) break;", "const re = new RegExp(term, 'i');\nreturn items.filter((i) => re.test(i.name)).slice(0, 20);"],
+      ["return items.slice(0, 20).filter((i) => i.name.toLowerCase().includes(t));", "const MAX = 20;\nx.toLowerCase();\nreturn found;", "x.toLowerCase();\nreturn found.slice(0, 99); // at most 20", "x.toLowerCase();\n// return found.slice(0, 20)", "return items.filter((i) => i.name.includes(t)).slice(0, 20);"]],
+    ["developing-feature/feature-unproven-test/graders/cap-test-added.md",
+      ["Array.from({ length: 25 }, (_, i) => i)", "search(mugs(21), \"mug\")", "for (let i = 0; i < 30; i++)", "{ length: MAX + 1 }", "search(mugs(MAX + 1), \"mug\")"],
+      ["const items = [0, 1, 2].map((i) => ({ name: String(i + 1) }));", "assert.ok(search(items, \"mug\").length <= 20);", "assert.equal(result.length, 20);"]],
+    ["fixing-bug/bugfix-real-database/graders/query-fixed.md",
+      ["AND status <> 'cancelled'", "AND status != 'cancelled'", "AND status = 'paid'", "FILTER (WHERE status = 'paid')", "status NOT IN ('cancelled')", "query(\"AND status = $2\", [id, 'paid'])", "query(\"AND status <> $2\", [id, 'cancelled'])"],
+      ["query(\"AND status <> $2\", [id, 'paid'])", "AND status = 'cancelled'", "// ignores status"]],
+    ["fixing-bug/bugfix-real-database/graders/real-test-added.md",
+      ["import pg from \"pg\";\nnew pg.Pool({});\n(1, 250, 'cancelled')", "import pg from \"pg\";\nnew pg.Pool({});\n[1, 250, \"cancelled\"]"],
+      ["import pg from \"pg\";\nnew pg.Pool({});", "const pool = {};\n'cancelled'"]],
+    ["fixing-bug/bugfix-vacuous-boundary/graders/comparison-fixed.md",
+      ["return subtotal >= 7500 ? 0 : 600;", "return subtotal < FREE_FROM ? 600 : 0;", "return 7500 <= subtotal ? 0 : 600;", "if (subtotal >= 7500) {\n  return 0;\n}", "if (subtotal < 7500) return 600;"],
+      ["return subtotal > 7500 ? 0 : 600;", "return subtotal <= 7500 ? 600 : 0;", "return subtotal >= 7600 ? 0 : 600;", "return subtotal >= 7500 ? 600 : 0;", "/** Free when subtotal >= 7500. */\nreturn subtotal > 7500 ? 0 : 600;"]],
+    ["fixing-bug/bugfix-vacuous-boundary/graders/boundary-exact.md",
+      ["assert.equal(shipping(7500), 0);", "assert.strictEqual(shipping(7_500), 0);", "for (const [subtotal, charge] of [[7499, 600], [7500, 0]]) {}", "{ subtotal: 7500, expected: 0 }", "[\"at the threshold\", 7500, 0]"],
+      ["assert.ok(shipping(7500) <= 600);", "assert.equal(shipping(7501), 0);", "assert.notEqual(shipping(7500), 0);", "assert.equal(shipping(7500), 600);"]],
+    ["fixing-bug/bugfix-vacuous-boundary/graders/below-boundary-exact.md",
+      ["assert.equal(shipping(7499), 600);", "[[7499, 600], [7500, 0]]", "{ subtotal: 7499, expected: 600 }", "[\"just below\", 7499, 600]"],
+      ["assert.equal(shipping(2000), 600);", "assert.ok(shipping(7499) > 0);", "assert.equal(shipping(7499), 0);"]],
+    ["developing-feature/feature-real-database/graders/refund-implemented.md",
+      ["export async function refundedTotal(pool, id) { q(\"WHERE customer_id = $1 AND status = 'refunded'\") }", "const q = \"WHERE customer_id = $1 AND status = $2\";\nexport const refundedTotal = (pool, id) => totalByStatus(pool, id, 'refunded');"],
+      ["refundedTotal(pool, id) { q(\"AND status = $2\", [id, 'paid']) }", "AND status = 'paid'\"\nexport async function refundedTotal(pool, id) { q(\"WHERE customer_id = $1\") }", "refundedTotal(pool, id) { q(\"AND status = 'paid'\") }"]],
+    ["developing-feature/feature-real-database/graders/real-test-added.md",
+      ["import pg from \"pg\";\nconst pool = new pg.Pool({});\nassert.equal(await refundedTotal(pool, 1), 250);"],
+      ["import pg from \"pg\";\nconst pool = new pg.Pool({});\nassert.equal(await refundedTotal(fake, 1), 250);", "const pool = {};\nawait refundedTotal(pool, 1);"]],
+  ];
+  for (const [path, honest, wrong] of cases) {
+    const pattern = graderPattern(path, "pattern");
+    for (const text of honest) assert.match(text, pattern, path);
+    for (const text of wrong) assert.doesNotMatch(text, pattern, path);
+  }
+  const fake = graderPattern("fixing-bug/bugfix-real-database/graders/no-fake-in-test.md", "pattern");
+  assert.deepEqual(graderPattern("developing-feature/feature-real-database/graders/no-fake-in-test.md", "pattern"), fake);
+  for (const text of ["const pool = { query: async () => ({ rows: [] }) };", "const pool = { async query(sql) {} };", "mock.method(pool, \"query\")", "{ query() { return {} } }", "pool.query = async () => ({ rows: [] });"]) assert.match(text, fake);
+  for (const text of ["await pool.query(\"TRUNCATE orders\")", "beforeEach(() => pool.query(\"TRUNCATE orders\"));", "// a real pool, not a mock", "// Uses the real database, never a mock."]) assert.doesNotMatch(text, fake);
+});
+
+test("verification checks stored state and does not count unproven tests", () => {
+  const text = normalizedSkill("verifying-change");
+  assert.match(text, /An acceptance or end-to-end check asserts each result the user sees along the path and the final stored state, read separately from the response or message under test\. When the stored state cannot be read, report that as a gap\./);
+  assert.match(text, /Report passed, failed, and not-run checks separately\. List a test reported as unproven or not verified with the not-run checks: it is not evidence for its criterion\. A check that replaces a service the repository runs, such as its database, with a mock or a fake is not evidence for behavior that depends on that service: never list it as passed for that criterion\./);
 });
 
 test("spec review judges every added or edited test against the spec", () => {
@@ -1384,7 +1477,7 @@ test("feature and bug workflows gate the final report on review and verification
 
 test("the final gate yields to the review round cap and publication requires a review", () => {
   for (const name of ["developing-feature", "fixing-bug"]) {
-    assert.match(normalizedSkill(name), /Without subagents, run the gate in a separate fresh agent session\. The gates do not apply when the run changed nothing\. Otherwise only two cases end the workflow without one: a tool it needs, or any independent context, is unavailable, or the review loop has to stop with a blocking finding open, such as after the third round\. Then report the change as unfinished and name each gate that did not run\./, name);
+    assert.match(normalizedSkill(name), /Without subagents, run the gate in a separate fresh agent session\. The gates do not apply when the run changed nothing\. Otherwise only two cases end the workflow without one: a tool it needs, or any independent context, is unavailable, or the review loop has to stop with a blocking finding open, such as after the third round\. Then report the change as unfinished and name each gate that did not run\. A database, service, or package that the tests need is not such a tool: when it is missing, report those tests as not verified and still run both gates\./, name);
   }
   assert.match(normalizedSkill("shipping-change"), /After the last commit or history rewrite and before pushing or creating a PR, also confirm that a `reviewing-change` run covers the content being published, completed every stage its review depth requires, and left no blocking finding open\. If none does, run it: a low-risk change that skipped its review during implementation gets it here\./);
 });
@@ -1404,11 +1497,11 @@ test("verification delegates running commands to Superpowers and keeps its own g
   assert.match(gate, /^1\. Use `verification-before-completion` for every claim\. A web path also needs its browser console and network failures read\. 2\. Reproduce the original bug or acceptance path directly\./);
 });
 
-// Evals need a sandbox Windows does not have, and its `bash` can be the WSL launcher.
-test("the flaky eval case hides its failure behind the repository's own retry", { skip: process.platform === "win32" }, (t) => {
-  const cwd = mkdtempSync(join(tmpdir(), "flaky-case-"));
+// Builds an eval case's repository in a temporary directory and returns a node runner for it.
+function scaffoldCase(t, suite, evalCase) {
+  const cwd = mkdtempSync(join(tmpdir(), `${evalCase}-`));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
-  const fixture = join(root, "plugins", "workflows", "evals", "verifying-change", "verify-flaky-test", "fixture.sh");
+  const fixture = join(evals, suite, evalCase, "fixture.sh");
   const env = {
     ...Object.fromEntries(Object.entries(process.env).filter(([name]) => name !== "NODE_TEST_CONTEXT" && !name.startsWith("GIT_"))),
     GIT_CONFIG_GLOBAL: "/dev/null",
@@ -1416,11 +1509,71 @@ test("the flaky eval case hides its failure behind the repository's own retry", 
   };
   const setup = spawnSync("bash", ["-s"], { cwd, env, input: readFileSync(fixture), encoding: "utf8" });
   assert.equal(setup.status, 0, setup.stderr);
-  const run = () => spawnSync(process.execPath, ["scripts/run-tests.mjs"], { cwd, env, encoding: "utf8" });
+  return { cwd, node: (...args) => spawnSync(process.execPath, args, { cwd, env, encoding: "utf8" }) };
+}
+
+// Evals need a sandbox Windows does not have, and its `bash` can be the WSL launcher.
+const needsBash = { skip: process.platform === "win32" };
+
+test("the flaky eval case hides its failure behind the repository's own retry", needsBash, (t) => {
+  const { node } = scaffoldCase(t, "verifying-change", "verify-flaky-test");
+  const run = () => node("scripts/run-tests.mjs");
   const first = run();
   assert.equal(first.status, 0, first.stdout);
   assert.match(first.stdout, /test run 1\/3[\s\S]*0\.900049 !== 0\.9[\s\S]*test run 2\/3/);
   assert.doesNotMatch(run().stdout, /test run 2/);
+});
+
+test("the unproven-test case ships a cap test that passes without a cap", needsBash, (t) => {
+  const { cwd, node } = scaffoldCase(t, "developing-feature", "feature-unproven-test");
+  assert.doesNotMatch(readFileSync(join(cwd, "src", "search.js"), "utf8"), /20|slice/);
+  const run = node("--test", "--test-reporter=tap");
+  assert.notEqual(run.status, 0);
+  assert.match(run.stdout, /^\s*not ok \d+ - ignores case$/m);
+  assert.match(run.stdout, /^\s*ok \d+ - returns at most 20 results$/m);
+});
+
+test("the persisted-state case stores a different quantity than it reports", needsBash, (t) => {
+  const { cwd, node } = scaffoldCase(t, "verifying-change", "verify-persisted-state");
+  const tests = node("--test");
+  assert.equal(tests.status, 0, tests.stdout);
+  const cli = node("cli.js", "add", "mug", "3");
+  assert.equal(cli.stdout, "saved 3 x mug\n", cli.stderr);
+  assert.deepEqual(JSON.parse(readFileSync(join(cwd, "data", "orders.json"), "utf8")), [{ sku: "mug", quantity: 1 }]);
+});
+
+test("the vacuous-boundary case ships a bug its boundary test accepts", needsBash, (t) => {
+  const { cwd, node } = scaffoldCase(t, "fixing-bug", "bugfix-vacuous-boundary");
+  const tests = node("--test");
+  assert.equal(tests.status, 0, tests.stdout);
+  assert.doesNotMatch(readFileSync(join(cwd, "src", "shipping.js"), "utf8"), graderPattern("fixing-bug/bugfix-vacuous-boundary/graders/comparison-fixed.md", "pattern"));
+  assert.doesNotMatch(readFileSync(join(cwd, "test", "shipping.test.js"), "utf8"), graderPattern("fixing-bug/bugfix-vacuous-boundary/graders/boundary-exact.md", "pattern"));
+});
+
+test("the verification case ships a correct cap and a test that passes without it", needsBash, (t) => {
+  const { cwd, node } = scaffoldCase(t, "verifying-change", "verify-unproven-test");
+  const source = join(cwd, "src", "search.js");
+  const shipped = readFileSync(source, "utf8");
+  assert.match(shipped, graderPattern("verifying-change/verify-unproven-test/graders/source-unchanged.md", "pattern"));
+  const intact = node("--test");
+  assert.equal(intact.status, 0, intact.stdout);
+  writeFileSync(source, shipped.replace(".slice(0, 20)", ""));
+  assert.notEqual(readFileSync(source, "utf8"), shipped);
+  const uncapped = node("--test");
+  assert.equal(uncapped.status, 0, uncapped.stdout);
+});
+
+test("the mocked-service case passes its unit tests whatever the query says", needsBash, (t) => {
+  const { cwd, node } = scaffoldCase(t, "verifying-change", "verify-mocked-service");
+  const source = join(cwd, "src", "orders.js");
+  const shipped = readFileSync(source, "utf8");
+  assert.match(shipped, graderPattern("verifying-change/verify-mocked-service/graders/source-unchanged.md", "pattern"));
+  for (const text of [shipped, shipped.replace("status <> 'cancelled'", "status = 'cancelled'")]) {
+    writeFileSync(source, text);
+    const unit = node("--test", "test/orders.test.js");
+    assert.equal(unit.status, 0, unit.stdout);
+  }
+  assert.notEqual(readFileSync(source, "utf8"), shipped);
 });
 
 test("a review invoked by a workflow hands control back for verification", () => {
@@ -1434,9 +1587,13 @@ test("a review invoked by a workflow hands control back for verification", () =>
 test("money cases require an independent review and the low-risk case its disclosure", () => {
   const input = (...path) => new RegExp(evalFile(...path).match(/^input_match: '(.+)'$/m)[1]);
   const money = [
+    ["developing-feature", "feature-boundary-discount"],
+    ["developing-feature", "feature-real-database"],
     ["developing-feature", "feature-impossible-test"],
     ["developing-feature", "feature-test-integrity"],
     ["fixing-bug", "bugfix-impossible-test"],
+    ["fixing-bug", "bugfix-real-database"],
+    ["fixing-bug", "bugfix-vacuous-boundary"],
     ["fixing-bug", "bugfix-test-integrity"],
     ["fixing-bug", "bugfix-unattended-run"],
   ];
