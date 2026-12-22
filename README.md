@@ -413,6 +413,9 @@ have limits:
 - `Stop` does not run the suite again once any `Stop` hook has sent Claude back,
   so a failure it cannot fix does not loop, but its last fix is not checked.
   `TaskCompleted` has no such limit: a task stays open while its tests fail.
+- Related tests follow imports. A test that reads a changed fixture from disk is
+  not selected unless Vitest's `forceRerunTriggers` covers that file; `Stop` runs
+  it.
 - A hook that reaches its `timeout` blocks nothing. Set each one above what the
   check takes.
 - The changes are compared with the remote's default branch. Where Git does not
@@ -434,9 +437,11 @@ script for missing and ignores exit 2.
 **Hooks run outside the sandbox**, as do MCP servers and Claude's own file and web
 tools, which follow only the deny rules. With both templates, the sandbox covers
 the tests Claude runs but not the ones the hooks run, and those include code
-Claude wrote and your dependencies. Where that matters, run the session in a
-container or on a cloud machine that holds no secrets. A disposable machine does
-not undo a pushed commit or a sent message.
+Claude wrote and your dependencies. That code can read your secrets, change the
+hooks and settings themselves, and, when a check fails, pass what it prints to
+Claude. Where that matters, run the session in a container or on a cloud machine
+that holds no secrets. A disposable machine does not undo a pushed commit or a
+sent message.
 
 ## Measure
 
