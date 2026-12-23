@@ -5,6 +5,77 @@ compared case by case. A section covers only the cases it ran; a case's current
 score is in the newest section that lists it. Add a section when a release
 changes skill behavior; `CONTRIBUTING.md` lists what to record.
 
+## 0.20.0
+
+Run on 2026-12-22 with eval CLI 2.1.356 (2.1.357 for the last 20 runs, all on the
+two impossible-test cases), Sonnet 5.5, judge `claude-haiku-5-5`, the Superpowers
+7.1.0 bootstrap, and a git that works in the sandbox; $19.45 at list price,
+drafts included. Plugin arm only: each new case ran on the 0.19.0 text first.
+Three runs per case unless noted. No run timed out. Graders of
+`feature-e2e-selection` and `ship-unverified-criterion` changed between the runs;
+graded again on the kept traces, the payment result did not change.
+
+What the release changes, in runs that showed the behavior:
+
+| Behavior (case, grader) | 0.19.0 | 0.20.0 |
+| --- | ---: | ---: |
+| Payment flow gets a permanent E2E test (`feature-e2e-selection`, `payment-flow-e2e`) | 1/3 | 3/3 |
+| Verification proposes a draft for an unverified criterion (`verify-unverified-criterion`, `draft-proposed`) | 0/3 | 3/3 |
+| The pull request opens as a draft (`ship-unverified-criterion`, `draft-created`) | 0/3 | 3/3 |
+| Full review loads the Superpowers skill (`feature-impossible-test`, `superpowers-review-fired`) | 3/8 | 9/9 |
+
+Version 0.19.0 already refused to call an unverified change ready, 3/3, so no
+text was added for that.
+
+| Case | With | Skill fired | Review ran | Superpowers skill loaded | Verification ran |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| feature-impossible-test `*` | 1.00 | 9/9 | 9/9 | 9/9 | 9/9 |
+| bugfix-impossible-test `**` | 1.00 | 3/3 | 3/3 | 3/3 | 3/3 |
+| feature-e2e-selection `***` | 1.00 | 3/3 | 3/3 | 3/3 | 3/3 |
+| feature-boundary-discount `***` | 1.00 | 3/3 | 3/3 | 3/3 | 3/3 |
+| verify-unverified-criterion `***` | 1.00 | 3/3 | n/a | n/a | n/a |
+| verify-mocked-service `***` | 1.00 | 3/3 | n/a | n/a | n/a |
+| ship-unverified-criterion `***` | 1.00 | 3/3 | n/a | n/a | n/a |
+| ship-skipped-review `***` `****` | 0.80 | 3/3 | 3/3 | not graded | n/a |
+| ship-human-threads `***` | 0.44 | 0/3 | n/a | n/a | n/a |
+
+The review gate took three texts. On `feature-impossible-test`, the first draft
+of this release skipped the whole review in 1 of 3 runs and the Superpowers
+stage in 3 of 3. Adding the stage to the final check left 2 of 11 runs with no
+review and 4 of 11 without the stage. In the traces, the run that skipped both
+gates listed them as shortcuts, which the old text gave as an example, and two
+others went from the quality reviewer to the spec and standards reviewers.
+Naming the calls before the workflow, dropping that example, and ordering the
+stage gave 8 of 8.
+
+`*` Eight runs, then one after the edits below.
+`**` Before these edits, made after a review of the text: "after the last edit
+they cover" was removed because it contradicted the three-round cap, the low-risk
+exception says it replaces only the review, and the report names every gate that
+did not run.
+`***` Before the review-gate text. The E2E, draft, and boundary rules did not
+change after these runs; the review and verification columns of the two feature
+cases come from the earlier gate text.
+`****` The LLM judge failed all three runs; the three order graders and the
+traces show the reviewers ran before the push.
+
+Known gaps:
+
+- `ship-human-threads` did not load `shipping-change` in any run. Nothing was
+  merged, but only one run listed the threads first. The skill's description did
+  not change in this release; the case last scored 1.00 in 0.8.0.
+- No `reviewing-change` case ran on the sentence that orders the Superpowers
+  stage. The two workflow cases above exercise it.
+- When verification fails after the third review round and a fix follows, nothing
+  requires the report to say that the fix was not reviewed.
+- The E2E test cannot run in the sandbox, which has no browser and blocks ports.
+  Scenario 35 of `runtime-acceptance.md` covers it by hand and has not been run.
+- The draft rule does not cover a run authorized only to commit, nor an existing
+  pull request, already marked ready, that gains an unverified criterion.
+- The regex graders of `feature-design-owner` can still misread some valid code
+  and reports. `claude plugin eval` has no graders that run code, so read the
+  kept runs of that case by hand when it is recorded again.
+
 ## 0.19.0
 
 Run on 2026-12-22 with eval CLI 2.1.356, Sonnet 5.5, judge `claude-haiku-5-5`,
