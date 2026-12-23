@@ -191,7 +191,9 @@ reason is enough.
 Check that you invoked both `reviewing-change` and `verifying-change` in this
 session, and that a review at Full depth also loaded `requesting-code-review`:
 the quality, spec, and standards reviewers do not replace that stage. If you did
-not invoke one, do it now and write the report afterwards.
+not invoke one, do it now and write the report afterwards. When fixing a
+finding of a review that runs this late changes any file, finish step 6 and run
+`verifying-change` again.
 Only the low-risk exception in step 6 replaces the review, and nothing replaces
 the verification: running the tests yourself is not `verifying-change`, even
 for a low-risk change. Reporting a gate as skipped does not replace it, and

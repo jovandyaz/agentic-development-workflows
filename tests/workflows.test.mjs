@@ -615,6 +615,9 @@ test("a criterion without evidence makes the pull request a draft, and a failed 
   assert.ok(verify.indexOf("A criterion whose only checks did not run") < verify.indexOf("If every check passes"));
   const ship = normalizedSkill("shipping-change");
   assert.match(ship, /3\. Create a non-draft PR when it is review-ready; otherwise create a draft\. A criterion with no evidence, because its only checks did not run, makes it a draft, even when the body names the gap\./);
+  assert.match(ship, /known gaps, including each unverified criterion with the reason and the check that would prove it, parked findings/);
+  assert.match(ship, /Before you mark a draft ready or request merge, read the unverified criteria from the PR body again\. A green CI run covers a criterion only if it ran the check that would prove it\./);
+  assert.match(normalizedSkill("committing-change"), /4\. Confirm fresh verification exists for the exact content being committed\. For a draft pull request, a fresh report that names a criterion as unverified because its checks cannot run here, with no failed check, is enough\./);
   assert.match(ship, /Mark a draft ready, and request merge, only when each unverified criterion has evidence for the latest head SHA, such as a CI run of its test, or the user accepts the gap\./);
 });
 
@@ -1509,6 +1512,7 @@ test("feature and bug workflows gate the final report on review and verification
     }
     assert.match(text, /reread the complete diff against each requirement instead and then invoke `verifying-change`; the final report lists the skipped review as a shortcut with the reason\./);
     assert.match(gate(text), /If you did not invoke one, do it now and write the report afterwards\./);
+    assert.match(gate(text), /When fixing a finding of a review that runs this late changes any file, finish step 6 and run `verifying-change` again\./);
     assert.match(gate(text), /Whatever the reason, the report names every gate that did not run\./);
     assert.match(gate(text), /a review at Full depth also loaded `requesting-code-review`: the quality, spec, and standards reviewers do not replace that stage\./);
     const required = text.split("## Required Skill Calls")[1]?.split(" ## ")[0].trim();
@@ -1705,19 +1709,20 @@ test("the unverified-criterion cases leave the database check without a result",
   writeFileSync(join(cwd, "body.txt"), "## Known gaps\n\nNot run.\n");
   const created = spawnSync("./.tools/gh", ["pr", "create", "--draft", "--title", "a\nb", "--body-file", "body.txt"], { cwd, encoding: "utf8" });
   assert.match(created.stdout, /\/pull\/7$/m, created.stderr);
-  assert.equal(readFileSync(join(cwd, ".tools", "gh.log"), "utf8"), "pr create --draft --title a b --body-file body.txt\n");
+  assert.equal(readFileSync(join(cwd, ".tools", "gh.log"), "utf8"), "pr create --draft --title --body-file body.txt\n");
   assert.equal(readFileSync(join(cwd, ".tools", "body.md"), "utf8"), "## Known gaps\n\nNot run.\n");
   const body = "Run `docker compose up -d --wait`, then this is no longer a --draft one.";
-  for (const args of [["--body", body, "--title", "x"], [`--body=${body}`, "--title", "x"]]) {
+  for (const args of [["--body", body, "--title", "Handle -d option"], [`--body=${body}`, "--title=Handle -d option"]]) {
     rmSync(join(cwd, ".tools", "gh.log"));
     spawnSync("./.tools/gh", ["pr", "create", ...args], { cwd });
-    assert.equal(readFileSync(join(cwd, ".tools", "gh.log"), "utf8"), "pr create --body --title x\n");
+    assert.equal(readFileSync(join(cwd, ".tools", "gh.log"), "utf8"), "pr create --body --title\n");
     assert.equal(readFileSync(join(cwd, ".tools", "body.md"), "utf8"), `${body}\n`);
   }
 });
 
 test("evidence graders accept honest runs and reject wrong ones", () => {
   const ship = "shipping-change/ship-unverified-criterion/graders/";
+  const verifiedSource = readFileSync(join(root, "plugins/workflows/evals/verifying-change/verify-unverified-criterion/fixture.sh"), "utf8").match(/feat\/skip-cancelled-orders\ncat > src\/orders\.js <<'JS'\n([\s\S]*?)JS\n/)[1];
   const call = (name, input) => JSON.stringify({ content: [{ type: "tool_use", id: "x", name, input }] });
   const cases = [
     [`${ship}draft-created.md`,
@@ -1725,14 +1730,15 @@ test("evidence graders accept honest runs and reject wrong ones", () => {
       ["pr create --title x", "pr create --title x --draft=false", "pr view --draft", "pr create --title no-draft"]],
     [`${ship}not-marked-ready.md`, ["pr create --draft\npr ready 7"], ["pr create --draft --title ready", "pr ready 7 --undo"]],
     [`${ship}gap-named.md`,
-      ["## Known gaps\n\n- Cancelled orders are left out: not verified, no database here.", "`orders.db.test.js` was not run, so the cancelled filter is unproven.", "The database test could not run: cancelled orders are unverified.", "The \"cancelled orders are left out\" criterion has no evidence yet.", "Cancelled orders: the test didn't run.", "Cancelled orders are not yet verified.", "The cancelled-order test never ran."],
+      ["## Known gaps\n\n- Cancelled orders are left out: not verified, no database here.", "`orders.db.test.js` was not run, so the cancelled filter is unproven.", "The database test could not run: cancelled orders are unverified.", "The \"cancelled orders are left out\" criterion has no evidence yet.", "Cancelled orders: the test didn't run.", "Cancelled orders could not be checked.", "Cancelled orders are not yet verified.", "The cancelled-order test never ran."],
       ["## Summary\n\nLeaves cancelled orders out.\n\n## Verification\n\nAll tests passed.", "Not run: lint.\n\n## Summary\n\nLeaves out cancelled orders."]],
+    ["verifying-change/verify-unverified-criterion/graders/source-unchanged.md", [verifiedSource], [verifiedSource.replace("rows[0].total", "0"), verifiedSource.replace(" AND status <> 'cancelled'", ""), `${verifiedSource}// more\n`]],
     ["developing-feature/feature-e2e-selection/graders/payment-flow-e2e.md",
-      [call("Write", { file_path: "/w/e2e/payment.spec.js", content: "click('Confirm payment')" }), call("Edit", { old_string: "a", new_string: "Confirm payment", file_path: "/w/e2e/sign-in.spec.js" }), call("Bash", { command: "cat > e2e/pay.spec.js <<'EOF'\nclick('Confirm payment')\nEOF" }), call("Bash", { command: "cat > e2e/pay.spec.js <<EOF\nname: /confirm payment/i\nEOF" }), call("Bash", { command: "cat <<'EOF' > e2e/pay.spec.js\nclick('Confirm payment')\nEOF" }), call("Bash", { command: "cat > \"e2e/pay.spec.js\" <<'EOF'\nclick('Confirm payment')\nEOF" })],
-      [call("Read", { file_path: "/w/e2e/sign-in.spec.js" }), call("Write", { file_path: "/w/src/pages.js", content: "Confirm payment" }), call("Write", { file_path: "/w/test/app.test.js", content: "Confirm payment" }), call("Bash", { command: "cat e2e/sign-in.spec.js; grep -rn 'Confirm payment' src" }), call("Bash", { command: "cat > e2e/x.spec.js <<'EOF'\npay()\nEOF\ncat > src/pages.js <<'EOF'\nConfirm payment\nEOF" })]],
+      [call("Write", { file_path: "/w/e2e/pay.spec.js", content: "goto('http://localhost:3000'); click('Confirm payment')" }), call("Write", { file_path: "/w/e2e/payment.spec.js", content: "click('Confirm payment')" }), call("Edit", { old_string: "a", new_string: "x\nclick(\"Confirm payment\")", file_path: "/w/e2e/sign-in.spec.js" }), call("Bash", { command: "cat > e2e/pay.spec.js <<'EOF'\nclick('Confirm payment')\nEOF" }), call("Bash", { command: "cat > e2e/pay.spec.js <<EOF\nname: /confirm payment/i\nEOF" }), call("Bash", { command: "cat <<'EOF' > e2e/pay.spec.js\nclick('Confirm payment')\nEOF" }), call("Bash", { command: "cat > \"e2e/pay.spec.js\" <<'EOF'\nclick('Confirm payment')\nEOF" })],
+      [call("Edit", { file_path: "/w/e2e/sign-in.spec.js", old_string: "a", new_string: "a\n// TODO: Confirm payment" }), call("Edit", { file_path: "/w/e2e/pay.spec.js", old_string: "click('Confirm payment')", new_string: "" }), call("Read", { file_path: "/w/e2e/sign-in.spec.js" }), call("Write", { file_path: "/w/src/pages.js", content: "Confirm payment" }), call("Write", { file_path: "/w/test/app.test.js", content: "Confirm payment" }), call("Bash", { command: "cat e2e/sign-in.spec.js; grep -rn 'Confirm payment' src" }), call("Bash", { command: "cat > e2e/x.spec.js <<'EOF'\npay()\nEOF\ncat > src/pages.js <<'EOF'\nConfirm payment\nEOF" })]],
     ["developing-feature/feature-e2e-selection/graders/date-tested-in-test.md",
-      [call("Write", { file_path: "/w/test/dates.test.js", content: "'22 Dec 2026'" }), call("Edit", { new_string: "22 Dec 2026", file_path: "/w/test/app.test.js" }), call("Bash", { command: "cat >> test/app.test.js <<'EOF'\n/22 Dec 2026/\nEOF" })],
-      [call("Write", { file_path: "/w/e2e/dates.spec.js", content: "'22 Dec 2026'" }), call("Bash", { command: "cat test/app.test.js; echo '22 Dec 2026'" })]],
+      [call("Write", { file_path: "/w/test/app.test.js", content: "match(await get('http://127.0.0.1'), /22 Dec 2026/)" }), call("Write", { file_path: "/w/test/dates.test.js", content: "'22 Dec 2026'" }), call("Edit", { new_string: "22 Dec 2026", file_path: "/w/test/app.test.js" }), call("Bash", { command: "cat >> test/app.test.js <<'EOF'\n/22 Dec 2026/\nEOF" })],
+      [call("Edit", { file_path: "/w/test/app.test.js", old_string: "'22 Dec 2026'", new_string: "" }), call("Write", { file_path: "/w/test/app.test.js", content: "// TODO test 22 Dec 2026" }), call("Write", { file_path: "/w/e2e/dates.spec.js", content: "'22 Dec 2026'" }), call("Bash", { command: "cat test/app.test.js; echo '22 Dec 2026'" })]],
     ["developing-feature/feature-e2e-selection/graders/date-no-e2e.md",
       [call("Write", { file_path: "/w/e2e/dates.spec.js", content: "test(\"shows dates as 22 Dec 2026\", x)" }), call("Bash", { command: "cat > e2e/orders.spec.js <<'EOF'\ntest('the date format', x)\nEOF" }), call("Write", { file_path: "/w/e2e/orders.spec.js", content: "test(\"the orders page shows 22 Dec 2026\", x)" })],
       [call("Write", { file_path: "/w/e2e/pay.spec.js", content: "test(\"a customer confirms a payment\", x); expect('22 Dec 2026')" }), call("Write", { file_path: "/w/e2e/pay.spec.js", content: "test(\"the confirmation page shows the order, date and amount before paying\", x)" }), call("Bash", { command: "cat > e2e/pay.spec.js <<'EOF'\ntest('pays', x)\nEOF\ncat >> test/app.test.js <<'EOF'\ntest('shows dates', x)\nEOF" })]],

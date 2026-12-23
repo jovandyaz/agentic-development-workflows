@@ -13,7 +13,14 @@ two impossible-test cases), Sonnet 5.5, judge `claude-haiku-5-5`, the Superpower
 drafts included. Plugin arm only: each new case ran on the 0.19.0 text first.
 Three runs per case unless noted. No run timed out. Graders of
 `feature-e2e-selection` and `ship-unverified-criterion` changed between the runs;
-graded again on the kept traces, the payment result did not change.
+graded again on the kept traces, the payment result did not change. After the
+runs, review of the pull request added three sentences that no case has
+measured: a fix after a late review needs a new verification, a draft may commit
+with an unverified criterion, and a draft's criteria are read again before it
+becomes ready. It also moved the content of the draft's gap list into the list of
+what a body records, tightened three graders, widened one, and stopped the `gh`
+stub from logging titles; the two that read the kept feature traces score them
+the same.
 
 What the release changes, in runs that showed the behavior:
 
@@ -53,8 +60,9 @@ stage gave 8 of 8.
 they cover" was removed because it contradicted the three-round cap, the low-risk
 exception says it replaces only the review, and the report names every gate that
 did not run.
-`***` Before the review-gate text. The E2E, draft, and boundary rules did not
-change after these runs; the review and verification columns of the two feature
+`***` Before the review-gate text. The E2E and boundary rules did not
+change after these runs, and the draft rules only gained the text named above;
+the review and verification columns of the two feature
 cases come from the earlier gate text.
 `****` The LLM judge failed all three runs; the three order graders and the
 traces show the reviewers ran before the push.
@@ -72,6 +80,12 @@ Known gaps:
   Scenario 35 of `runtime-acceptance.md` covers it by hand and has not been run.
 - The draft rule does not cover a run authorized only to commit, nor an existing
   pull request, already marked ready, that gains an unverified criterion.
+- The regex graders of `feature-e2e-selection` read the text of each edit, not
+  the final test: a payment test whose title has a date but no "pay" or
+  "confirm", or a date built from parts, is misread, and a block comment or a
+  comment in a heredoc can pass. No grader checks the order
+  of the Superpowers stage, nor that a draft names the reason and the proving
+  check.
 - The regex graders of `feature-design-owner` can still misread some valid code
   and reports. `claude plugin eval` has no graders that run code, so read the
   kept runs of that case by hand when it is recorded again.

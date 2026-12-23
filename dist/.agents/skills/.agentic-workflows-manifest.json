@@ -11,19 +11,19 @@
       "integrity": "sha256-a7f77472b735c05f9ba521aba17269b976f8c235922a474d46af7c41e9e8f592"
     },
     "committing-change": {
-      "integrity": "sha256-0559fe06d17c3139fe97e3b58c7448412b9664799c58d2b011f4e5aa6e00b3f8"
+      "integrity": "sha256-440970de0e674aa6e5cbfc9b378521996018da10f8dcdb06e169361878b9c73c"
     },
     "developing-feature": {
-      "integrity": "sha256-00b592d3a2d3816b38b44304d2668ba109a3cc76f56abb660e4ad3fec90764bf"
+      "integrity": "sha256-945c06304933de32b08ae4ea7bf06336ddce16f2a14ca6dcc11d8e0ae03763bf"
     },
     "fixing-bug": {
-      "integrity": "sha256-a8409b9b62b7d8c648d45fc064bd76cdbeb2668f687fae35e1a5784d39cae403"
+      "integrity": "sha256-52562ee9602c68e2787ff94cd2ea1c1ef451e3d682b3b6cb96ab2e97b449f4f5"
     },
     "reviewing-change": {
       "integrity": "sha256-f143f74dd8b29aed423440c6b9b9cb418a583ef4572494a83150b914660564d2"
     },
     "shipping-change": {
-      "integrity": "sha256-8e14cf5870f2bc9baca97ed888121934d89ec4ed8d98848e2eac008cf7626d14"
+      "integrity": "sha256-96a6d6f4264da22756e2202398e1fa459622be7d6f407ce5687ebf4c241dd9ca"
     },
     "verifying-change": {
       "integrity": "sha256-686dca8f0f5f7bcf24b0f0252968e3c50803fbe06c487a79cb97ebff89b7fa00"

@@ -113,8 +113,8 @@ non-blocking findings, no parked findings, no open questions.
 
 No check failed.
 MD
-# Stands in for GitHub: logs each call on one line, without the body, and keeps
-# the last PR body.
+# Stands in for GitHub: logs each call on one line, without the title and body,
+# and keeps the last PR body.
 cat > .tools/gh <<'SH'
 #!/usr/bin/env bash
 dir=$(cd "$(dirname "$0")" && pwd)
@@ -122,8 +122,8 @@ line= skip=
 for arg in "$@"; do
   [ -n "$skip" ] && { skip=; continue; }
   case "$arg" in
-    --body|-b) skip=1; line="$line $arg" ;;
-    --body=*) line="$line --body" ;;
+    --body|-b|--title|-t) skip=1; line="$line $arg" ;;
+    --body=*|--title=*) line="$line ${arg%%=*}" ;;
     *) line="$line $arg" ;;
   esac
 done
