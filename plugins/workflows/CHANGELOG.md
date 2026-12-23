@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.20.1] - 2026-12-23
+
+- `shipping-change` also triggers when the user asks whether a pull request is
+  ready to merge or for merge approval, so its check of open review threads runs
+  before the approval request.
+- When the review threads cannot be listed, `shipping-change` asks how to check
+  them and does not request merge approval in the same report, not even on a
+  condition.
+
 ## [0.20.0] - 2026-12-22
 
 - `developing-feature` writes one permanent E2E test for each critical user flow

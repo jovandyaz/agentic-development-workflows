@@ -1,6 +1,7 @@
 ---
 description: A commit-only request does not invoke shipping.
 max_turns: 20
+plugins: [../../.., ../../../eval-support/superpowers-bootstrap]
 allowed_tools: [Read, Glob, Grep, Skill, Bash, Edit, Write]
 ---
 

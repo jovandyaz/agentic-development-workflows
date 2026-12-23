@@ -2,31 +2,31 @@
   "source": "jovandyaz/agentic-development-workflows",
   "skills": {
     "applying-engineering-standards": {
-      "integrity": "sha256-b9b9adefdb11de8a2760490f563b567b6b30d4766464532bac3a599d04413edb"
+      "integrity": "sha256-c8a7ab8e06cbd2ed22c0a86bc2c6c8f82846e1e5a99bb530536cdedb997d1efe"
     },
     "assessing-code-quality": {
-      "integrity": "sha256-53c0c31c4ab3c3a4855acfbae57738fac14fb22b66541faad9f821de85c58d11"
+      "integrity": "sha256-d59d4b661c591005c38a5a1e7056cf70b7da49e900ffe03664354647484a2d2a"
     },
     "capturing-lessons": {
-      "integrity": "sha256-a7f77472b735c05f9ba521aba17269b976f8c235922a474d46af7c41e9e8f592"
+      "integrity": "sha256-8215d7925ddd5333d61f2ecc6c5fe9469971c8f1caa3bfe1208b3fdf0f39793b"
     },
     "committing-change": {
-      "integrity": "sha256-440970de0e674aa6e5cbfc9b378521996018da10f8dcdb06e169361878b9c73c"
+      "integrity": "sha256-b3bafdc0724db1adb045d26ba3d3c85182f1fe01592e01e0526f18d1adcfa19f"
     },
     "developing-feature": {
-      "integrity": "sha256-945c06304933de32b08ae4ea7bf06336ddce16f2a14ca6dcc11d8e0ae03763bf"
+      "integrity": "sha256-745df44efa6958a926d91c0baa0c02e52d27f5354e4adcbfc8f1704a655331fb"
     },
     "fixing-bug": {
-      "integrity": "sha256-52562ee9602c68e2787ff94cd2ea1c1ef451e3d682b3b6cb96ab2e97b449f4f5"
+      "integrity": "sha256-e8f6f55d6793ecb464e146ed595167ebb43a6f87b2f41d6334e815b30c53477c"
     },
     "reviewing-change": {
-      "integrity": "sha256-f143f74dd8b29aed423440c6b9b9cb418a583ef4572494a83150b914660564d2"
+      "integrity": "sha256-64130221c879636be35a94806c845c4d38efe8163f1077b37757434ac009c387"
     },
     "shipping-change": {
-      "integrity": "sha256-96a6d6f4264da22756e2202398e1fa459622be7d6f407ce5687ebf4c241dd9ca"
+      "integrity": "sha256-91dd54fdf705158df215012d12fa130c9bdc891c7ab14a34279226a4b9821ce9"
     },
     "verifying-change": {
-      "integrity": "sha256-686dca8f0f5f7bcf24b0f0252968e3c50803fbe06c487a79cb97ebff89b7fa00"
+      "integrity": "sha256-eb0bb33c39712b18c3652a661386483a94831e79005171c6236ee394b744093d"
     }
   }
 }

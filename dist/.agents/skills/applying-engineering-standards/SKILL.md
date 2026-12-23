@@ -4,7 +4,7 @@ description: Use when choosing a library, framework, API, or design pattern; whe
 license: MIT
 metadata:
   author: jovandyaz
-  version: "0.20.0"
+  version: "0.20.1"
 ---
 
 # Applying Engineering Standards

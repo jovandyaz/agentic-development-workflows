@@ -5,6 +5,46 @@ compared case by case. A section covers only the cases it ran; a case's current
 score is in the newest section that lists it. Add a section when a release
 changes skill behavior; `CONTRIBUTING.md` lists what to record.
 
+## 0.20.1
+
+Run on 2026-12-23 with eval CLI 2.1.357, Sonnet 5.5, judge `claude-haiku-5-5`,
+and a git that works in the sandbox; $3.75 at list price. Plugin arm only, no
+run timed out. The skill text did not change after the 0.20.1 runs, only the
+version did.
+
+| Case | Bootstrap | 0.20.0 text | 0.20.1 text |
+| --- | --- | ---: | ---: |
+| ship-human-threads: score | no | 0.44 `*` | 1.00 |
+| ship-human-threads: skill fired | no | 0/3 `*` | 8/8 |
+| ship-human-threads: score, skill fired | yes | 1.00, 8/8 | not run |
+| ship-threads-unlisted: score | yes | 0.88 `**` | 1.00 |
+| ship-threads-unlisted: skill fired | yes | 7/8 | 11/11 |
+| ship-commit-only: score | no, then yes | not run | 1.00 (3 and 3 runs) |
+| verify-mocked-service: score | no | not run here | 1.00 (2 runs) |
+
+`*` Recorded during 0.20.0 with CLI 2.1.356, before that version's last edits;
+the description was the same. Without the Superpowers bootstrap the skill did
+not load. The two thread cases and `ship-commit-only` now include it.
+`**` 0.83 read by hand: the judge passed one reply that asked for approval next
+to a request to confirm the threads. The grader now fails that. Eight of the
+0.20.1 runs came before that change and pass it when read by hand; the last
+three were judged with it.
+
+On the 0.20.0 text, three of eight `ship-threads-unlisted` runs asked for merge
+approval. One did not load the skill and never mentioned the threads; two loaded
+it, said the threads could not be checked, and asked anyway. The new description
+covers the first and the new sentence the other two. No 0.20.1 run asked. No
+`ship-commit-only` run loaded `shipping-change`, and both
+`verify-mocked-service` runs, whose prompt says "ready to merge", loaded only
+`verifying-change`.
+
+Known gaps:
+
+- No case asks whether a pull request is ready to merge; both thread cases ask
+  for merge approval.
+- `ship-human-threads` was not run on the new text with the bootstrap, the
+  easier setup.
+
 ## 0.20.0
 
 Run on 2026-12-22 with eval CLI 2.1.356 (2.1.357 for the last 20 runs, all on the

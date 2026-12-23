@@ -490,7 +490,7 @@ test("all published versions stay synchronized", () => {
       "utf8",
     ),
   ).version;
-  assert.equal(packageVersion, "0.20.0");
+  assert.equal(packageVersion, "0.20.1");
   assert.equal(marketplaceVersion, packageVersion);
   assert.equal(pluginVersion, packageVersion);
   for (const name of [
@@ -1459,6 +1459,10 @@ test("feature and bug evals run with the Superpowers bootstrap a real install ha
   const evals = join(root, "plugins", "workflows", "evals");
   const bootstrap = join(root, "plugins", "workflows", "eval-support", "superpowers-bootstrap");
   let stubbed = 0;
+  for (const evalCase of ["ship-human-threads", "ship-threads-unlisted"]) {
+    assert.match(evalFile("shipping-change", evalCase, "prompt.md"), /^plugins: \[\.\.\/\.\.\/\.\., superpowers-stub, \.\.\/\.\.\/\.\.\/eval-support\/superpowers-bootstrap\]$/m, evalCase);
+  }
+  assert.match(evalFile("shipping-change", "ship-commit-only", "prompt.md"), /^plugins: \[\.\.\/\.\.\/\.\., \.\.\/\.\.\/\.\.\/eval-support\/superpowers-bootstrap\]$/m);
   for (const suite of ["developing-feature", "fixing-bug"]) {
     for (const evalCase of readdirSync(join(evals, suite))) {
       const plugins = evalFile(suite, evalCase, "prompt.md").match(/^plugins:\s*\[(.*)\]\s*$/m)?.[1].split(",").map((entry) => entry.trim().replace(/^(["'])(.*)\1$/, "$2")) ?? [];
@@ -1860,4 +1864,10 @@ test("every plugin an eval case loads exists", () => {
 test("the spec and standards reviewers wait for the Superpowers stage", () => {
   const stage = normalizedSkill("reviewing-change").split("### 3. Spec and standards axes")[1];
   assert.match(stage, /^ At Full depth, load `requesting-code-review` before you dispatch these two reviewers; if you have not, go back to stage 2 now\./);
+});
+
+test("a merge approval request triggers shipping and waits for the review threads", () => {
+  const ship = normalizedSkill("shipping-change");
+  assert.match(ship, /description: Use when .*merge, deploy, or release, when asked whether a pull request is ready to merge or for merge approval, or when following a change through CI\./);
+  assert.match(ship, /If threads could not be listed \(no `gh`, no auth, API error\), stop and ask how to check them; never treat that as no threads, and do not request merge approval in the same report, not even on a condition\./);
 });
