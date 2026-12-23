@@ -23,6 +23,18 @@ missing, stop and print:
 `pnpm dlx skills@1.5.23 add https://github.com/anthropics/skills/archive/3b3fad96af16a10759d930941b4520ba0c40edae.tar.gz --skill frontend-design`.
 Claude Code may use `/plugin install frontend-design@claude-plugins-official`.
 
+## Required Skill Calls
+
+Once this run changes a file, it is unfinished until you have invoked these
+skills, in this order:
+
+1. `reviewing-change`, which at Full depth also loads `requesting-code-review`.
+2. `verifying-change`.
+
+Listing one as not run does not finish the work: invoke it. The only exceptions
+are the low-risk change in step 6, which replaces only the review, and the cases
+in Before The Final Report.
+
 ## Workflow
 
 1. Use `applying-engineering-standards`, then capture the report, environment,
@@ -47,13 +59,12 @@ Claude Code may use `/plugin install frontend-design@claude-plugins-official`.
    requirement and neither exception applies, leave it failing and report the
    conflict instead of working around it. The conflict ends neither the workflow
    nor its gates: continue with the remaining steps first. The final report
-   lists every shortcut taken, such as a special case, a skipped check, a review
-   or verification step that did not run, a stubbed path, or a loosened
-   assertion, or states "Shortcuts: none" when there were none. When a
-   requirement is an invariant over a range of inputs, such as a serialization
-   round trip or a money calculation, write a property test with the
-   property-based testing library the repository already uses; without one, use
-   examples and add no dependency. For a refactor or migration, prefer a
+   lists every shortcut taken, such as a special case, a skipped check, a
+   stubbed path, or a loosened assertion, or states "Shortcuts: none" when there
+   were none. When a requirement is an invariant over a range of inputs, such as
+   a serialization round trip or a money calculation, write a property test with
+   the property-based testing library the repository already uses; without one,
+   use examples and add no dependency. For a refactor or migration, prefer a
    differential test that runs the old and new implementations on the same
    inputs.
 4. Before the first production edit, write the Decision Output of
@@ -154,7 +165,9 @@ reason is enough.
 ## Before The Final Report
 
 Check that you invoked both `reviewing-change` and `verifying-change` in this
-session. If you did not invoke one, do it now and write the report afterwards.
+session, and that a review at Full depth also loaded `requesting-code-review`:
+the quality, spec, and standards reviewers do not replace that stage. If you did
+not invoke one, do it now and write the report afterwards.
 Only the low-risk exception in step 6 replaces the review, and nothing replaces
 the verification: running the tests yourself is not `verifying-change`, even
 for a low-risk change. Reporting a gate as skipped does not replace it, and
@@ -167,4 +180,5 @@ unavailable, or the review loop has to stop with a blocking finding open, such
 as after the third round. Then report the change as unfinished and name each
 gate that did not run. A database, service, or package that the tests need is
 not such a tool: when it is missing, report those tests as not verified and
-still run both gates.
+still run both gates. Whatever the reason, the report names every gate that did
+not run.

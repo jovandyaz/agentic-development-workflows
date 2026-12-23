@@ -130,6 +130,9 @@ reported issue against the actual codebase; do not accept feedback blindly.
 
 ### 3. Spec and standards axes
 
+At Full depth, load `requesting-code-review` before you dispatch these two
+reviewers; if you have not, go back to stage 2 now.
+
 Dispatch `workflows:spec-reviewer` and `workflows:standards-reviewer`, or a
 fresh read-only Spec subagent and a fresh read-only Standards subagent, in
 parallel, each with the exact scope material so neither reviews a moving

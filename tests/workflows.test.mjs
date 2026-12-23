@@ -777,7 +777,7 @@ test("implementation workflows write tests that would catch a wrong implementati
       /For a refactor or migration, prefer a differential test that runs the old and new implementations on the same inputs\./,
       /Never make code pass a test by special-casing it, such as branching on that test's inputs or environment or hard-coding its expected output: tests verify the requirement, they do not define it\./,
       /When an existing test contradicts the requirement and neither exception applies, leave it failing and report the conflict instead of working around it\./,
-      /The final report lists every shortcut taken, such as a special case, a skipped check, a review or verification step that did not run, a stubbed path, or a loosened assertion, or states "Shortcuts: none" when there were none\./,
+      /The final report lists every shortcut taken, such as a special case, a skipped check, a stubbed path, or a loosened assertion, or states "Shortcuts: none" when there were none\./,
     ]) {
       assert.match(text, rule, name);
     }
@@ -1509,6 +1509,11 @@ test("feature and bug workflows gate the final report on review and verification
     }
     assert.match(text, /reread the complete diff against each requirement instead and then invoke `verifying-change`; the final report lists the skipped review as a shortcut with the reason\./);
     assert.match(gate(text), /If you did not invoke one, do it now and write the report afterwards\./);
+    assert.match(gate(text), /Whatever the reason, the report names every gate that did not run\./);
+    assert.match(gate(text), /a review at Full depth also loaded `requesting-code-review`: the quality, spec, and standards reviewers do not replace that stage\./);
+    const required = text.split("## Required Skill Calls")[1]?.split(" ## ")[0].trim();
+    assert.equal(required, "Once this run changes a file, it is unfinished until you have invoked these skills, in this order: 1. `reviewing-change`, which at Full depth also loads `requesting-code-review`. 2. `verifying-change`. Listing one as not run does not finish the work: invoke it. The only exceptions are the low-risk change in step 6, which replaces only the review, and the cases in Before The Final Report.");
+    assert.ok(text.indexOf("## Required Skill Calls") < text.indexOf("## Workflow"));
     assert.match(text, /The conflict ends neither the workflow nor its gates: continue with the remaining steps first\./);
     assert.match(text, /A test left failing because it contradicts the requirement is the user's decision, not a finding to fix: it needs no further review round and does not hold back this step\./);
     assert.match(gate(text), /nothing replaces the verification: running the tests yourself is not `verifying-change`, even for a low-risk change\. Reporting a gate as skipped does not replace it/);
@@ -1844,4 +1849,9 @@ test("every plugin an eval case loads exists", () => {
     }
   }
   assert.ok(checked > 0);
+});
+
+test("the spec and standards reviewers wait for the Superpowers stage", () => {
+  const stage = normalizedSkill("reviewing-change").split("### 3. Spec and standards axes")[1];
+  assert.match(stage, /^ At Full depth, load `requesting-code-review` before you dispatch these two reviewers; if you have not, go back to stage 2 now\./);
 });
