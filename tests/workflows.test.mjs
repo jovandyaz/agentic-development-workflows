@@ -705,7 +705,7 @@ test("lesson capture is wired into every failure path", () => {
   ]);
   assert.match(
     normalizedSkill("shipping-change"),
-    /known gaps, parked findings with their revisit triggers, and a `Lessons` section with each lesson proposed or applied, or `None` when no lesson qualified\./,
+    /known gaps, including each unverified criterion with the reason and the check that would prove it, parked findings with their revisit triggers, and a `Lessons` section with each lesson proposed or applied, or `None` when no lesson qualified\./,
   );
   assertOrdered(normalizedSkill("shipping-change"), [
     "## Review And CI Loop",
