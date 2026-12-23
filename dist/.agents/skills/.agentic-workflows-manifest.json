@@ -14,7 +14,7 @@
       "integrity": "sha256-e8bfb97c3c54d2e197f2d817876a4d10c8ef6f68b3e693fa6eff9c99a486dd2b"
     },
     "developing-feature": {
-      "integrity": "sha256-1626041c22ade6f14c01301eed2fef870f5d2366dd74b45b8d2b7c5e2f4f8e04"
+      "integrity": "sha256-a4e0588c9cda245d0ead01e990c0f0776b083056ee0c8ea4da0e18908b45adbc"
     },
     "fixing-bug": {
       "integrity": "sha256-4cbf247f01460d1ef9b48c03b8c3fb48e3b3f39bdb7596c4554d32921756b96c"
@@ -23,10 +23,10 @@
       "integrity": "sha256-591590b50bbe9df69b73354bda03f08237e34e2605209a720fb26216618bccfa"
     },
     "shipping-change": {
-      "integrity": "sha256-d86842d81dbf3e0e0a316a48e7e3e4af9bc0724fde56cfec3256a8b0400414d9"
+      "integrity": "sha256-d0787231d2eed7d66735b4e0aa4e400b14213cee40a16844b856f79bbf971ba0"
     },
     "verifying-change": {
-      "integrity": "sha256-a042863cdece7f5cba411fad23697f5d6f72bb112299bc39e569831c1cc62da3"
+      "integrity": "sha256-12d618e6ae72d01bd35f7c13d3799053a078a9f22b97f6cc08402118782e0c91"
     }
   }
 }

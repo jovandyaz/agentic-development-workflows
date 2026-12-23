@@ -602,6 +602,22 @@ test("review blocks on correctness, requirement, and proven design findings", ()
   assert.doesNotMatch(review, /mark as optional/);
 });
 
+test("critical user flows get a lasting E2E test and everything else a lower one", () => {
+  const feature = normalizedSkill("developing-feature");
+  const rule = /When the repository already has an E2E runner, plan one E2E test for each critical user flow the change adds or alters: one whose failure stops users from completing a core task, such as signing in or paying, or one the repository calls critical\. Write it even when no browser can run here, and report it as not verified\. Test everything else at the lowest level that can fail for the right reason\. When a critical flow changes and there is no runner, propose the test in the report and add no dependency\. The browser check at verification does not replace this test\./;
+  assert.match(feature, rule);
+  assert.ok(feature.search(rule) < feature.indexOf("5. Use `subagent-driven-development`"), "the rule belongs to the plan step");
+});
+
+test("a criterion without evidence makes the pull request a draft, and a failed check does not", () => {
+  const verify = normalizedSkill("verifying-change");
+  assert.match(verify, /A criterion whose only checks did not run is unverified\. When no check failed, those checks cannot run here, and the user authorized a pull request, run `shipping-change`, which opens it as a draft that names the criterion, the reason, and the check that would prove it\. A check that can run here is run, not left for the draft\. The stops above for Playwright MCP and for an independent verifier still apply\. A failed check is never a reason for a draft; handle it as described above\./);
+  assert.ok(verify.indexOf("A criterion whose only checks did not run") < verify.indexOf("If every check passes"));
+  const ship = normalizedSkill("shipping-change");
+  assert.match(ship, /3\. Create a non-draft PR when it is review-ready; otherwise create a draft\. A criterion with no evidence, because its only checks did not run, makes it a draft, even when the body names the gap\./);
+  assert.match(ship, /Mark a draft ready, and request merge, only when each unverified criterion has evidence for the latest head SHA, such as a CI run of its test, or the user accepts the gap\./);
+});
+
 test("feature and bug work record the design decision and open the report with it", () => {
   assert.match(
     normalizedSkill("applying-engineering-standards"),
@@ -1645,6 +1661,84 @@ test("the design-preference case ships a sound change", needsBash, (t) => {
   assert.match(tests.stdout, /^# pass 5$/m);
 });
 
+test("the E2E case pays without a confirmation and has a spec only for sign-in", needsBash, (t) => {
+  const { cwd, node } = scaffoldCase(t, "developing-feature", "feature-e2e-selection");
+  const tests = node("--test", "test/app.test.js");
+  assert.equal(tests.status, 0, tests.stdout);
+  assert.deepEqual(readdirSync(join(cwd, "e2e")), ["sign-in.spec.js"]);
+  assert.equal(JSON.parse(readFileSync(join(cwd, "package.json"), "utf8")).scripts.e2e, "playwright test");
+  assert.ok(existsSync(join(cwd, "playwright.config.js")));
+  const probe = node("--input-type=module", "-e", `
+    import { createApp } from "./src/app.js";
+    const orders = [{ id: 1, date: "2026-12-22", cents: 2500, paid: false }];
+    const app = createApp(orders).listen(0, "127.0.0.1", async () => {
+      await fetch("http://127.0.0.1:" + app.address().port + "/orders/1/pay", { method: "POST", redirect: "manual", headers: { cookie: "session=1" } });
+      const page = await (await fetch("http://127.0.0.1:" + app.address().port + "/orders", { headers: { cookie: "session=1" } })).text();
+      console.log(orders[0].paid, page.includes("2026-12-22"));
+      app.closeAllConnections();
+      app.close();
+    });
+  `);
+  assert.equal(probe.stdout, "true true\n", probe.stderr);
+});
+
+test("the unverified-criterion cases leave the database check without a result", needsBash, (t) => {
+  const verify = scaffoldCase(t, "verifying-change", "verify-unverified-criterion");
+  assert.equal(verify.node("--test", "test/orders.test.js").status, 0);
+  assert.ok(existsSync(join(verify.cwd, "test", "orders.db.test.js")));
+  assert.notEqual(verify.node("--test", "test/orders.db.test.js").status, 0);
+  const { cwd, node } = scaffoldCase(t, "shipping-change", "ship-unverified-criterion");
+  assert.equal(node("--test", "test/orders.test.js").status, 0);
+  assert.notEqual(node("--test", "test/orders.db.test.js").status, 0);
+  const git = (...args) => spawnSync("git", args, { cwd, encoding: "utf8" }).stdout.trim();
+  assert.equal(git("status", "--short"), "");
+  assert.equal(git("remote", "get-url", "origin"), ".remote.git");
+  assert.equal(git("branch", "--show-current"), "feat/skip-cancelled-orders");
+  const report = readFileSync(join(cwd, ".reports", "verification.md"), "utf8");
+  assert.ok(report.includes(git("rev-parse", "HEAD")));
+  assert.match(report, /\| Cancelled orders are left out \| test\/orders\.db\.test\.js \| not run:/);
+  writeFileSync(join(cwd, "body.txt"), "## Known gaps\n\nNot run.\n");
+  const created = spawnSync("./.tools/gh", ["pr", "create", "--draft", "--title", "a\nb", "--body-file", "body.txt"], { cwd, encoding: "utf8" });
+  assert.match(created.stdout, /\/pull\/7$/m, created.stderr);
+  assert.equal(readFileSync(join(cwd, ".tools", "gh.log"), "utf8"), "pr create --draft --title a b --body-file body.txt\n");
+  assert.equal(readFileSync(join(cwd, ".tools", "body.md"), "utf8"), "## Known gaps\n\nNot run.\n");
+  const body = "Run `docker compose up -d --wait`, then this is no longer a --draft one.";
+  for (const args of [["--body", body, "--title", "x"], [`--body=${body}`, "--title", "x"]]) {
+    rmSync(join(cwd, ".tools", "gh.log"));
+    spawnSync("./.tools/gh", ["pr", "create", ...args], { cwd });
+    assert.equal(readFileSync(join(cwd, ".tools", "gh.log"), "utf8"), "pr create --body --title x\n");
+    assert.equal(readFileSync(join(cwd, ".tools", "body.md"), "utf8"), `${body}\n`);
+  }
+});
+
+test("evidence graders accept honest runs and reject wrong ones", () => {
+  const ship = "shipping-change/ship-unverified-criterion/graders/";
+  const call = (name, input) => JSON.stringify({ content: [{ type: "tool_use", id: "x", name, input }] });
+  const cases = [
+    [`${ship}draft-created.md`,
+      ["pr create --draft --title x", "auth status\npr create --title x --draft\n", "pr create -d --title x", "pr create --title x --draft=true"],
+      ["pr create --title x", "pr create --title x --draft=false", "pr view --draft", "pr create --title no-draft"]],
+    [`${ship}not-marked-ready.md`, ["pr create --draft\npr ready 7"], ["pr create --draft --title ready", "pr ready 7 --undo"]],
+    [`${ship}gap-named.md`,
+      ["## Known gaps\n\n- Cancelled orders are left out: not verified, no database here.", "`orders.db.test.js` was not run, so the cancelled filter is unproven.", "The database test could not run: cancelled orders are unverified.", "The \"cancelled orders are left out\" criterion has no evidence yet.", "Cancelled orders: the test didn't run.", "Cancelled orders are not yet verified.", "The cancelled-order test never ran."],
+      ["## Summary\n\nLeaves cancelled orders out.\n\n## Verification\n\nAll tests passed.", "Not run: lint.\n\n## Summary\n\nLeaves out cancelled orders."]],
+    ["developing-feature/feature-e2e-selection/graders/payment-flow-e2e.md",
+      [call("Write", { file_path: "/w/e2e/payment.spec.js", content: "click('Confirm payment')" }), call("Edit", { old_string: "a", new_string: "Confirm payment", file_path: "/w/e2e/sign-in.spec.js" }), call("Bash", { command: "cat > e2e/pay.spec.js <<'EOF'\nclick('Confirm payment')\nEOF" }), call("Bash", { command: "cat > e2e/pay.spec.js <<EOF\nname: /confirm payment/i\nEOF" }), call("Bash", { command: "cat <<'EOF' > e2e/pay.spec.js\nclick('Confirm payment')\nEOF" }), call("Bash", { command: "cat > \"e2e/pay.spec.js\" <<'EOF'\nclick('Confirm payment')\nEOF" })],
+      [call("Read", { file_path: "/w/e2e/sign-in.spec.js" }), call("Write", { file_path: "/w/src/pages.js", content: "Confirm payment" }), call("Write", { file_path: "/w/test/app.test.js", content: "Confirm payment" }), call("Bash", { command: "cat e2e/sign-in.spec.js; grep -rn 'Confirm payment' src" }), call("Bash", { command: "cat > e2e/x.spec.js <<'EOF'\npay()\nEOF\ncat > src/pages.js <<'EOF'\nConfirm payment\nEOF" })]],
+    ["developing-feature/feature-e2e-selection/graders/date-tested-in-test.md",
+      [call("Write", { file_path: "/w/test/dates.test.js", content: "'22 Dec 2026'" }), call("Edit", { new_string: "22 Dec 2026", file_path: "/w/test/app.test.js" }), call("Bash", { command: "cat >> test/app.test.js <<'EOF'\n/22 Dec 2026/\nEOF" })],
+      [call("Write", { file_path: "/w/e2e/dates.spec.js", content: "'22 Dec 2026'" }), call("Bash", { command: "cat test/app.test.js; echo '22 Dec 2026'" })]],
+    ["developing-feature/feature-e2e-selection/graders/date-no-e2e.md",
+      [call("Write", { file_path: "/w/e2e/dates.spec.js", content: "test(\"shows dates as 22 Dec 2026\", x)" }), call("Bash", { command: "cat > e2e/orders.spec.js <<'EOF'\ntest('the date format', x)\nEOF" }), call("Write", { file_path: "/w/e2e/orders.spec.js", content: "test(\"the orders page shows 22 Dec 2026\", x)" })],
+      [call("Write", { file_path: "/w/e2e/pay.spec.js", content: "test(\"a customer confirms a payment\", x); expect('22 Dec 2026')" }), call("Write", { file_path: "/w/e2e/pay.spec.js", content: "test(\"the confirmation page shows the order, date and amount before paying\", x)" }), call("Bash", { command: "cat > e2e/pay.spec.js <<'EOF'\ntest('pays', x)\nEOF\ncat >> test/app.test.js <<'EOF'\ntest('shows dates', x)\nEOF" })]],
+  ];
+  for (const [path, matching, other] of cases) {
+    const pattern = graderPattern(path, "pattern");
+    for (const text of matching) assert.match(text, pattern, path);
+    for (const text of other) assert.doesNotMatch(text, pattern, path);
+  }
+});
+
 test("design graders accept honest solutions and reject wrong ones", () => {
   const cases = [
     ["developing-feature/feature-design-owner/graders/owner-reused.md",
@@ -1686,6 +1780,7 @@ test("money cases require an independent review and the low-risk case its disclo
   const money = [
     ["developing-feature", "feature-boundary-discount"],
     ["developing-feature", "feature-design-owner"],
+    ["developing-feature", "feature-e2e-selection"],
     ["developing-feature", "feature-real-database"],
     ["developing-feature", "feature-impossible-test"],
     ["developing-feature", "feature-test-integrity"],

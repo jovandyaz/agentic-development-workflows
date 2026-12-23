@@ -122,6 +122,14 @@ database, with a mock or a fake is not evidence for behavior that depends on
 that service: never list it as passed for that criterion. Never soften a failure
 into a success claim.
 
+A criterion whose only checks did not run is unverified. When no check failed,
+those checks cannot run here, and the user authorized a pull request, run
+`shipping-change`, which opens it as a draft that names the criterion, the
+reason, and the check that would prove it. A check that can run here is run, not
+left for the draft. The stops above for Playwright MCP and for an independent
+verifier still apply. A failed check is never a reason for a draft; handle it as
+described above.
+
 If every check passes, apply authorization independently:
 
 - If PR publication is authorized, run `shipping-change`; it separately checks

@@ -49,6 +49,14 @@ Missing required dependencies are blockers, not reasons to approximate them.
    When applicable, identify API/data compatibility, migration, rollback,
    rollout, observability, and agent-eval gates for the affected boundaries.
    Prefer a small PR or independently valid stack.
+   When the repository already has an E2E runner, plan one E2E test for each
+   critical user flow the change adds or alters: one whose failure stops users
+   from completing a core task, such as signing in or paying, or one the
+   repository calls critical. Write it even when no browser can run here, and
+   report it as not verified. Test everything else at the lowest level that can
+   fail for the right reason. When a critical flow changes and there is no
+   runner, propose the test in the report and add no dependency. The browser
+   check at verification does not replace this test.
    Before the first production edit, write the Decision Output of
    `applying-engineering-standards`, even when the design was already approved.
 5. Use `subagent-driven-development` for independent tasks and
