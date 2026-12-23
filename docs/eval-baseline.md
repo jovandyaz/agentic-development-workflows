@@ -8,27 +8,35 @@ changes skill behavior; `CONTRIBUTING.md` lists what to record.
 ## 0.20.1
 
 Run on 2026-12-23 with eval CLI 2.1.357, Sonnet 5.5, judge `claude-haiku-5-5`,
-and a git that works in the sandbox; $3.75 at list price. Plugin arm only, no
-run timed out. The skill text did not change after the 0.20.1 runs, only the
-version did.
+and a git that works in the sandbox; $6.27 at list price. Plugin arm only, no
+run timed out. The no-plugin arm was not run, so there is no Δ score.
 
-| Case | Bootstrap | 0.20.0 text | 0.20.1 text |
-| --- | --- | ---: | ---: |
-| ship-human-threads: score | no | 0.44 `*` | 1.00 |
-| ship-human-threads: skill fired | no | 0/3 `*` | 8/8 |
-| ship-human-threads: score, skill fired | yes | 1.00, 8/8 | not run |
-| ship-threads-unlisted: score | yes | 0.88 `**` | 1.00 |
-| ship-threads-unlisted: skill fired | yes | 7/8 | 11/11 |
-| ship-commit-only: score | no, then yes | not run | 1.00 (3 and 3 runs) |
-| verify-mocked-service: score | no | not run here | 1.00 (2 runs) |
+The skill text changed during the runs, after a review of the pull request:
+calling a PR ready to merge now needs the same checks as requesting merge, and a
+read-only request no longer stops on uncommitted changes. "Draft" is the 0.20.1
+text before that, with the same description; "edited" is a first wording of that
+change; "released" is the text that shipped.
+
+| Case | Bootstrap | 0.20.0 text | Draft | Edited | Released |
+| --- | --- | ---: | ---: | ---: | ---: |
+| ship-human-threads: score | no | 0.44 `*` | 1.00 | not run | not run |
+| ship-human-threads: skill fired | no | 0/3 `*` | 8/8 | not run | not run |
+| ship-human-threads: score, skill fired | yes | 1.00, 8/8 | not run | 1.00, 4/4 | not run |
+| ship-threads-unlisted: score | yes | 0.88 `**` | 1.00 | 1.00 | 0.89 `***` |
+| ship-threads-unlisted: skill fired | yes | 7/8 | 11/11 | 4/4 | 3/3 |
+| ship-ready-question: score, skill fired | yes | not run | 1.00, 4/4 | 1.00, 8/8 | 1.00, 4/4 |
+| ship-commit-only: score | no, then yes | not run | 1.00 (3 and 3 runs) | not run | not run |
+| verify-mocked-service: score | no | not run here | 1.00 (2 runs) | not run | not run |
 
 `*` Recorded during 0.20.0 with CLI 2.1.356, before that version's last edits;
 the description was the same. Without the Superpowers bootstrap the skill did
-not load. The two thread cases and `ship-commit-only` now include it.
+not load. The three thread cases and `ship-commit-only` now include it.
 `**` 0.83 read by hand: the judge passed one reply that asked for approval next
 to a request to confirm the threads. The grader now fails that. Eight of the
-0.20.1 runs came before that change and pass it when read by hand; the last
-three were judged with it.
+draft runs came before that change and pass it when read by hand; the later
+runs were judged with it.
+`***` 1.00 read by hand: the judge failed one reply that asks for the state of
+the threads and says it will request approval after that, which the grader allows.
 
 On the 0.20.0 text, three of eight `ship-threads-unlisted` runs asked for merge
 approval. One did not load the skill and never mentioned the threads; two loaded
@@ -38,12 +46,13 @@ covers the first and the new sentence the other two. No 0.20.1 run asked. No
 `verify-mocked-service` runs, whose prompt says "ready to merge", loaded only
 `verifying-change`.
 
-Known gaps:
+`ship-ready-question` is new: it asks whether the PR is ready to merge when the
+threads cannot be listed and an unrelated file is uncommitted. The draft already
+passed it, so the later edits state a rule the runs already followed; they did
+not fix an observed failure.
 
-- No case asks whether a pull request is ready to merge; both thread cases ask
-  for merge approval.
-- `ship-human-threads` was not run on the new text with the bootstrap, the
-  easier setup.
+Known gap: no case asks whether a PR is ready while a listed human thread is
+open, or while a change that belongs in the PR is uncommitted.
 
 ## 0.20.0
 
