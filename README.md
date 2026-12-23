@@ -83,7 +83,9 @@ Tests pin the exact result at each boundary the requirement names and just past
 it. Each new test is shown to fail when the behavior it covers breaks; one that
 cannot run or be broken in that environment is reported as unproven. Services
 the repository runs itself, such as its database, are tested for real, or the
-test is reported as not verified.
+test is reported as not verified. When the repository has an E2E runner,
+`developing-feature` adds a permanent E2E test for each critical user flow it
+changes, such as signing in or paying, and tests the rest at lower levels.
 
 Both workflows run `reviewing-change` and `verifying-change` before the report.
 The one exception is the review of a low-risk change of about 20 production
@@ -99,7 +101,9 @@ own service for behavior that depends on it, as evidence. It treats a check that
 passes only on a rerun or retry with no change in between as a failed check with
 a flakiness finding, never hides it with a sleep, retry, skip, or quarantine,
 and reports a test that is already flaky at the base revision as pre-existing,
-without failing an unrelated change.
+without failing an unrelated change. A criterion whose only checks could not run
+is unverified: an authorized pull request opens as a draft that names it, and
+becomes ready only with evidence or when the user accepts the gap.
 
 ## Enforced In Claude Code
 

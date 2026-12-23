@@ -137,6 +137,10 @@ Cursor and OpenCode.
     repository already depends on. Confirm that the report's `Source` line names
     a page the run opened and the installed version, and that no other page is
     cited.
+35. On a machine with a browser, build the repository of the
+    `feature-e2e-selection` eval case and ask for its feature. Confirm that the
+    new E2E test runs and passes, and that it fails when the confirmation step
+    is removed.
 
 Repeat on Claude Code, Codex CLI, Cursor, Gemini CLI, and OpenCode before calling
 a release cross-runtime compatible.

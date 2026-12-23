@@ -4,7 +4,7 @@ description: Use when the user has explicitly authorized creating a git commit f
 license: MIT
 metadata:
   author: jovandyaz
-  version: "0.19.0"
+  version: "0.20.0"
 ---
 
 # Committing A Change
@@ -20,7 +20,9 @@ does not authorize pushing, opening a pull request, merging, or releasing.
    instructions and recent commit history.
 3. Inspect `git status`, unstaged diff, staged diff, and recent log. Preserve
    unrelated user or agent changes.
-4. Confirm fresh verification exists for the exact content being committed.
+4. Confirm fresh verification exists for the exact content being committed. For
+   a draft pull request, a fresh report that names a criterion as unverified
+   because its checks cannot run here, with no failed check, is enough.
 5. Stage only intended files by explicit path. Reinspect the staged diff and
    scan for credentials, generated noise, debug output, and accidental scope.
 

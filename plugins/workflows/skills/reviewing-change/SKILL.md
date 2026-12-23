@@ -4,7 +4,7 @@ description: Use when reviewing a pull request, branch, commit range, staged cha
 license: MIT
 metadata:
   author: jovandyaz
-  version: "0.19.0"
+  version: "0.20.0"
 ---
 
 # Reviewing A Change
@@ -129,6 +129,9 @@ summary or reasoning. Apply `receiving-code-review` to verify every
 reported issue against the actual codebase; do not accept feedback blindly.
 
 ### 3. Spec and standards axes
+
+At Full depth, load `requesting-code-review` before you dispatch these two
+reviewers; if you have not, go back to stage 2 now.
 
 Dispatch `workflows:spec-reviewer` and `workflows:standards-reviewer`, or a
 fresh read-only Spec subagent and a fresh read-only Standards subagent, in

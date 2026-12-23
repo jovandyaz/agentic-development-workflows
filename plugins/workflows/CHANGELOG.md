@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.20.0] - 2026-12-22
+
+- `developing-feature` writes one permanent E2E test for each critical user flow
+  the change adds or alters, such as signing in or paying, when the repository
+  already has an E2E runner. Everything else is tested at the lowest level that
+  can fail for the right reason. Without a runner it proposes the test and adds
+  no dependency.
+- `verifying-change` treats a criterion whose only checks did not run as
+  unverified. When no check failed, those checks cannot run here, and a pull
+  request is authorized, `shipping-change` opens it as a draft that names the
+  criterion, the reason, and the check that would prove it. The draft becomes
+  ready only with evidence for the latest head or when the user accepts the gap.
+- `developing-feature` and `fixing-bug` name the required review and
+  verification calls before the workflow steps, including the Superpowers stage
+  of a full review. A review or verification that did not run is no longer an
+  example of a shortcut to list: it has to run, and the report names any gate
+  that could not.
+- `reviewing-change` loads `requesting-code-review` before it dispatches the
+  spec and standards reviewers.
+
 ## [0.19.0] - 2026-12-22
 
 - `developing-feature` and `fixing-bug` open the final report with the design

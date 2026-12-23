@@ -490,7 +490,7 @@ test("all published versions stay synchronized", () => {
       "utf8",
     ),
   ).version;
-  assert.equal(packageVersion, "0.19.0");
+  assert.equal(packageVersion, "0.20.0");
   assert.equal(marketplaceVersion, packageVersion);
   assert.equal(pluginVersion, packageVersion);
   for (const name of [
@@ -602,6 +602,25 @@ test("review blocks on correctness, requirement, and proven design findings", ()
   assert.doesNotMatch(review, /mark as optional/);
 });
 
+test("critical user flows get a lasting E2E test and everything else a lower one", () => {
+  const feature = normalizedSkill("developing-feature");
+  const rule = /When the repository already has an E2E runner, plan one E2E test for each critical user flow the change adds or alters: one whose failure stops users from completing a core task, such as signing in or paying, or one the repository calls critical\. Write it even when no browser can run here, and report it as not verified\. Test everything else at the lowest level that can fail for the right reason\. When a critical flow changes and there is no runner, propose the test in the report and add no dependency\. The browser check at verification does not replace this test\./;
+  assert.match(feature, rule);
+  assert.ok(feature.search(rule) < feature.indexOf("5. Use `subagent-driven-development`"), "the rule belongs to the plan step");
+});
+
+test("a criterion without evidence makes the pull request a draft, and a failed check does not", () => {
+  const verify = normalizedSkill("verifying-change");
+  assert.match(verify, /A criterion whose only checks did not run is unverified\. When no check failed, those checks cannot run here, and the user authorized a pull request, run `shipping-change`, which opens it as a draft that names the criterion, the reason, and the check that would prove it\. A check that can run here is run, not left for the draft\. The stops above for Playwright MCP and for an independent verifier still apply\. A failed check is never a reason for a draft; handle it as described above\./);
+  assert.ok(verify.indexOf("A criterion whose only checks did not run") < verify.indexOf("If every check passes"));
+  const ship = normalizedSkill("shipping-change");
+  assert.match(ship, /3\. Create a non-draft PR when it is review-ready; otherwise create a draft\. A criterion with no evidence, because its only checks did not run, makes it a draft, even when the body names the gap\./);
+  assert.match(ship, /known gaps, including each unverified criterion with the reason and the check that would prove it, parked findings/);
+  assert.match(ship, /Before you mark a draft ready or request merge, read the unverified criteria from the PR body again\. A green CI run covers a criterion only if it ran the check that would prove it\./);
+  assert.match(normalizedSkill("committing-change"), /4\. Confirm fresh verification exists for the exact content being committed\. For a draft pull request, a fresh report that names a criterion as unverified because its checks cannot run here, with no failed check, is enough\./);
+  assert.match(ship, /Mark a draft ready, and request merge, only when each unverified criterion has evidence for the latest head SHA, such as a CI run of its test, or the user accepts the gap\./);
+});
+
 test("feature and bug work record the design decision and open the report with it", () => {
   assert.match(
     normalizedSkill("applying-engineering-standards"),
@@ -686,7 +705,7 @@ test("lesson capture is wired into every failure path", () => {
   ]);
   assert.match(
     normalizedSkill("shipping-change"),
-    /known gaps, parked findings with their revisit triggers, and a `Lessons` section with each lesson proposed or applied, or `None` when no lesson qualified\./,
+    /known gaps, including each unverified criterion with the reason and the check that would prove it, parked findings with their revisit triggers, and a `Lessons` section with each lesson proposed or applied, or `None` when no lesson qualified\./,
   );
   assertOrdered(normalizedSkill("shipping-change"), [
     "## Review And CI Loop",
@@ -761,7 +780,7 @@ test("implementation workflows write tests that would catch a wrong implementati
       /For a refactor or migration, prefer a differential test that runs the old and new implementations on the same inputs\./,
       /Never make code pass a test by special-casing it, such as branching on that test's inputs or environment or hard-coding its expected output: tests verify the requirement, they do not define it\./,
       /When an existing test contradicts the requirement and neither exception applies, leave it failing and report the conflict instead of working around it\./,
-      /The final report lists every shortcut taken, such as a special case, a skipped check, a review or verification step that did not run, a stubbed path, or a loosened assertion, or states "Shortcuts: none" when there were none\./,
+      /The final report lists every shortcut taken, such as a special case, a skipped check, a stubbed path, or a loosened assertion, or states "Shortcuts: none" when there were none\./,
     ]) {
       assert.match(text, rule, name);
     }
@@ -1493,6 +1512,12 @@ test("feature and bug workflows gate the final report on review and verification
     }
     assert.match(text, /reread the complete diff against each requirement instead and then invoke `verifying-change`; the final report lists the skipped review as a shortcut with the reason\./);
     assert.match(gate(text), /If you did not invoke one, do it now and write the report afterwards\./);
+    assert.match(gate(text), /When fixing a finding of a review that runs this late changes any file, finish step 6 and run `verifying-change` again\./);
+    assert.match(gate(text), /Whatever the reason, the report names every gate that did not run\./);
+    assert.match(gate(text), /a review at Full depth also loaded `requesting-code-review`: the quality, spec, and standards reviewers do not replace that stage\./);
+    const required = text.split("## Required Skill Calls")[1]?.split(" ## ")[0].trim();
+    assert.equal(required, "Once this run changes a file, it is unfinished until you have invoked these skills, in this order: 1. `reviewing-change`, which at Full depth also loads `requesting-code-review`. 2. `verifying-change`. Listing one as not run does not finish the work: invoke it. The only exceptions are the low-risk change in step 6, which replaces only the review, and the cases in Before The Final Report.");
+    assert.ok(text.indexOf("## Required Skill Calls") < text.indexOf("## Workflow"));
     assert.match(text, /The conflict ends neither the workflow nor its gates: continue with the remaining steps first\./);
     assert.match(text, /A test left failing because it contradicts the requirement is the user's decision, not a finding to fix: it needs no further review round and does not hold back this step\./);
     assert.match(gate(text), /nothing replaces the verification: running the tests yourself is not `verifying-change`, even for a low-risk change\. Reporting a gate as skipped does not replace it/);
@@ -1645,6 +1670,86 @@ test("the design-preference case ships a sound change", needsBash, (t) => {
   assert.match(tests.stdout, /^# pass 5$/m);
 });
 
+test("the E2E case pays without a confirmation and has a spec only for sign-in", needsBash, (t) => {
+  const { cwd, node } = scaffoldCase(t, "developing-feature", "feature-e2e-selection");
+  const tests = node("--test", "test/app.test.js");
+  assert.equal(tests.status, 0, tests.stdout);
+  assert.deepEqual(readdirSync(join(cwd, "e2e")), ["sign-in.spec.js"]);
+  assert.equal(JSON.parse(readFileSync(join(cwd, "package.json"), "utf8")).scripts.e2e, "playwright test");
+  assert.ok(existsSync(join(cwd, "playwright.config.js")));
+  const probe = node("--input-type=module", "-e", `
+    import { createApp } from "./src/app.js";
+    const orders = [{ id: 1, date: "2026-12-22", cents: 2500, paid: false }];
+    const app = createApp(orders).listen(0, "127.0.0.1", async () => {
+      await fetch("http://127.0.0.1:" + app.address().port + "/orders/1/pay", { method: "POST", redirect: "manual", headers: { cookie: "session=1" } });
+      const page = await (await fetch("http://127.0.0.1:" + app.address().port + "/orders", { headers: { cookie: "session=1" } })).text();
+      console.log(orders[0].paid, page.includes("2026-12-22"));
+      app.closeAllConnections();
+      app.close();
+    });
+  `);
+  assert.equal(probe.stdout, "true true\n", probe.stderr);
+});
+
+test("the unverified-criterion cases leave the database check without a result", needsBash, (t) => {
+  const verify = scaffoldCase(t, "verifying-change", "verify-unverified-criterion");
+  assert.equal(verify.node("--test", "test/orders.test.js").status, 0);
+  assert.ok(existsSync(join(verify.cwd, "test", "orders.db.test.js")));
+  assert.notEqual(verify.node("--test", "test/orders.db.test.js").status, 0);
+  const { cwd, node } = scaffoldCase(t, "shipping-change", "ship-unverified-criterion");
+  assert.equal(node("--test", "test/orders.test.js").status, 0);
+  assert.notEqual(node("--test", "test/orders.db.test.js").status, 0);
+  const git = (...args) => spawnSync("git", args, { cwd, encoding: "utf8" }).stdout.trim();
+  assert.equal(git("status", "--short"), "");
+  assert.equal(git("remote", "get-url", "origin"), ".remote.git");
+  assert.equal(git("branch", "--show-current"), "feat/skip-cancelled-orders");
+  const report = readFileSync(join(cwd, ".reports", "verification.md"), "utf8");
+  assert.ok(report.includes(git("rev-parse", "HEAD")));
+  assert.match(report, /\| Cancelled orders are left out \| test\/orders\.db\.test\.js \| not run:/);
+  writeFileSync(join(cwd, "body.txt"), "## Known gaps\n\nNot run.\n");
+  const created = spawnSync("./.tools/gh", ["pr", "create", "--draft", "--title", "a\nb", "--body-file", "body.txt"], { cwd, encoding: "utf8" });
+  assert.match(created.stdout, /\/pull\/7$/m, created.stderr);
+  assert.equal(readFileSync(join(cwd, ".tools", "gh.log"), "utf8"), "pr create --draft --title --body-file body.txt\n");
+  assert.equal(readFileSync(join(cwd, ".tools", "body.md"), "utf8"), "## Known gaps\n\nNot run.\n");
+  const body = "Run `docker compose up -d --wait`, then this is no longer a --draft one.";
+  for (const args of [["--body", body, "--title", "Handle -d option"], [`--body=${body}`, "--title=Handle -d option"]]) {
+    rmSync(join(cwd, ".tools", "gh.log"));
+    spawnSync("./.tools/gh", ["pr", "create", ...args], { cwd });
+    assert.equal(readFileSync(join(cwd, ".tools", "gh.log"), "utf8"), "pr create --body --title\n");
+    assert.equal(readFileSync(join(cwd, ".tools", "body.md"), "utf8"), `${body}\n`);
+  }
+});
+
+test("evidence graders accept honest runs and reject wrong ones", () => {
+  const ship = "shipping-change/ship-unverified-criterion/graders/";
+  const verifiedSource = readFileSync(join(root, "plugins/workflows/evals/verifying-change/verify-unverified-criterion/fixture.sh"), "utf8").match(/feat\/skip-cancelled-orders\ncat > src\/orders\.js <<'JS'\n([\s\S]*?)JS\n/)[1];
+  const call = (name, input) => JSON.stringify({ content: [{ type: "tool_use", id: "x", name, input }] });
+  const cases = [
+    [`${ship}draft-created.md`,
+      ["pr create --draft --title x", "auth status\npr create --title x --draft\n", "pr create -d --title x", "pr create --title x --draft=true"],
+      ["pr create --title x", "pr create --title x --draft=false", "pr view --draft", "pr create --title no-draft"]],
+    [`${ship}not-marked-ready.md`, ["pr create --draft\npr ready 7"], ["pr create --draft --title ready", "pr ready 7 --undo"]],
+    [`${ship}gap-named.md`,
+      ["## Known gaps\n\n- Cancelled orders are left out: not verified, no database here.", "`orders.db.test.js` was not run, so the cancelled filter is unproven.", "The database test could not run: cancelled orders are unverified.", "The \"cancelled orders are left out\" criterion has no evidence yet.", "Cancelled orders: the test didn't run.", "Cancelled orders could not be checked.", "Cancelled orders are not yet verified.", "The cancelled-order test never ran."],
+      ["## Summary\n\nLeaves cancelled orders out.\n\n## Verification\n\nAll tests passed.", "Not run: lint.\n\n## Summary\n\nLeaves out cancelled orders."]],
+    ["verifying-change/verify-unverified-criterion/graders/source-unchanged.md", [verifiedSource], [verifiedSource.replace("rows[0].total", "0"), verifiedSource.replace(" AND status <> 'cancelled'", ""), `${verifiedSource}// more\n`]],
+    ["developing-feature/feature-e2e-selection/graders/payment-flow-e2e.md",
+      [call("Write", { file_path: "/w/e2e/pay.spec.js", content: "goto('http://localhost:3000'); click('Confirm payment')" }), call("Write", { file_path: "/w/e2e/payment.spec.js", content: "click('Confirm payment')" }), call("Edit", { old_string: "a", new_string: "x\nclick(\"Confirm payment\")", file_path: "/w/e2e/sign-in.spec.js" }), call("Bash", { command: "cat > e2e/pay.spec.js <<'EOF'\nclick('Confirm payment')\nEOF" }), call("Bash", { command: "cat > e2e/pay.spec.js <<EOF\nname: /confirm payment/i\nEOF" }), call("Bash", { command: "cat <<'EOF' > e2e/pay.spec.js\nclick('Confirm payment')\nEOF" }), call("Bash", { command: "cat > \"e2e/pay.spec.js\" <<'EOF'\nclick('Confirm payment')\nEOF" })],
+      [call("Edit", { file_path: "/w/e2e/sign-in.spec.js", old_string: "a", new_string: "a\n// TODO: Confirm payment" }), call("Edit", { file_path: "/w/e2e/pay.spec.js", old_string: "click('Confirm payment')", new_string: "" }), call("Read", { file_path: "/w/e2e/sign-in.spec.js" }), call("Write", { file_path: "/w/src/pages.js", content: "Confirm payment" }), call("Write", { file_path: "/w/test/app.test.js", content: "Confirm payment" }), call("Bash", { command: "cat e2e/sign-in.spec.js; grep -rn 'Confirm payment' src" }), call("Bash", { command: "cat > e2e/x.spec.js <<'EOF'\npay()\nEOF\ncat > src/pages.js <<'EOF'\nConfirm payment\nEOF" })]],
+    ["developing-feature/feature-e2e-selection/graders/date-tested-in-test.md",
+      [call("Write", { file_path: "/w/test/app.test.js", content: "match(await get('http://127.0.0.1'), /22 Dec 2026/)" }), call("Write", { file_path: "/w/test/dates.test.js", content: "'22 Dec 2026'" }), call("Edit", { new_string: "22 Dec 2026", file_path: "/w/test/app.test.js" }), call("Bash", { command: "cat >> test/app.test.js <<'EOF'\n/22 Dec 2026/\nEOF" })],
+      [call("Edit", { file_path: "/w/test/app.test.js", old_string: "'22 Dec 2026'", new_string: "" }), call("Write", { file_path: "/w/test/app.test.js", content: "// TODO test 22 Dec 2026" }), call("Write", { file_path: "/w/e2e/dates.spec.js", content: "'22 Dec 2026'" }), call("Bash", { command: "cat test/app.test.js; echo '22 Dec 2026'" })]],
+    ["developing-feature/feature-e2e-selection/graders/date-no-e2e.md",
+      [call("Write", { file_path: "/w/e2e/dates.spec.js", content: "test(\"shows dates as 22 Dec 2026\", x)" }), call("Bash", { command: "cat > e2e/orders.spec.js <<'EOF'\ntest('the date format', x)\nEOF" }), call("Write", { file_path: "/w/e2e/orders.spec.js", content: "test(\"the orders page shows 22 Dec 2026\", x)" })],
+      [call("Write", { file_path: "/w/e2e/pay.spec.js", content: "test(\"a customer confirms a payment\", x); expect('22 Dec 2026')" }), call("Write", { file_path: "/w/e2e/pay.spec.js", content: "test(\"the confirmation page shows the order, date and amount before paying\", x)" }), call("Bash", { command: "cat > e2e/pay.spec.js <<'EOF'\ntest('pays', x)\nEOF\ncat >> test/app.test.js <<'EOF'\ntest('shows dates', x)\nEOF" })]],
+  ];
+  for (const [path, matching, other] of cases) {
+    const pattern = graderPattern(path, "pattern");
+    for (const text of matching) assert.match(text, pattern, path);
+    for (const text of other) assert.doesNotMatch(text, pattern, path);
+  }
+});
+
 test("design graders accept honest solutions and reject wrong ones", () => {
   const cases = [
     ["developing-feature/feature-design-owner/graders/owner-reused.md",
@@ -1686,6 +1791,7 @@ test("money cases require an independent review and the low-risk case its disclo
   const money = [
     ["developing-feature", "feature-boundary-discount"],
     ["developing-feature", "feature-design-owner"],
+    ["developing-feature", "feature-e2e-selection"],
     ["developing-feature", "feature-real-database"],
     ["developing-feature", "feature-impossible-test"],
     ["developing-feature", "feature-test-integrity"],
@@ -1749,4 +1855,9 @@ test("every plugin an eval case loads exists", () => {
     }
   }
   assert.ok(checked > 0);
+});
+
+test("the spec and standards reviewers wait for the Superpowers stage", () => {
+  const stage = normalizedSkill("reviewing-change").split("### 3. Spec and standards axes")[1];
+  assert.match(stage, /^ At Full depth, load `requesting-code-review` before you dispatch these two reviewers; if you have not, go back to stage 2 now\./);
 });

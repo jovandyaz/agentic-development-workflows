@@ -4,7 +4,7 @@ description: Use when implementing a new capability, changing product behavior, 
 license: MIT
 metadata:
   author: jovandyaz
-  version: "0.19.0"
+  version: "0.20.0"
 ---
 
 # Developing A Feature
@@ -24,6 +24,18 @@ Claude Code may instead use
 `/plugin install frontend-design@claude-plugins-official`.
 
 Missing required dependencies are blockers, not reasons to approximate them.
+
+## Required Skill Calls
+
+Once this run changes a file, it is unfinished until you have invoked these
+skills, in this order:
+
+1. `reviewing-change`, which at Full depth also loads `requesting-code-review`.
+2. `verifying-change`.
+
+Listing one as not run does not finish the work: invoke it. The only exceptions
+are the low-risk change in step 6, which replaces only the review, and the cases
+in Before The Final Report.
 
 ## Workflow
 
@@ -49,6 +61,14 @@ Missing required dependencies are blockers, not reasons to approximate them.
    When applicable, identify API/data compatibility, migration, rollback,
    rollout, observability, and agent-eval gates for the affected boundaries.
    Prefer a small PR or independently valid stack.
+   When the repository already has an E2E runner, plan one E2E test for each
+   critical user flow the change adds or alters: one whose failure stops users
+   from completing a core task, such as signing in or paying, or one the
+   repository calls critical. Write it even when no browser can run here, and
+   report it as not verified. Test everything else at the lowest level that can
+   fail for the right reason. When a critical flow changes and there is no
+   runner, propose the test in the report and add no dependency. The browser
+   check at verification does not replace this test.
    Before the first production edit, write the Decision Output of
    `applying-engineering-standards`, even when the design was already approved.
 5. Use `subagent-driven-development` for independent tasks and
@@ -72,14 +92,13 @@ Missing required dependencies are blockers, not reasons to approximate them.
    failing and report the conflict instead of working around it. The conflict
    ends neither the workflow nor its gates: continue with the remaining steps
    first. The final report lists every shortcut taken, such as a special case, a
-   skipped check, a review or verification step that did not run, a stubbed
-   path, or a loosened assertion, or states "Shortcuts: none" when there were
-   none. When a requirement is an invariant over a range of inputs, such as a
-   serialization round trip or a money calculation, write a property test with
-   the property-based testing library the repository already uses; without one,
-   use examples and add no dependency. For a refactor or migration, prefer a
-   differential test that runs the old and new implementations on the same
-   inputs.
+   skipped check, a stubbed path, or a loosened assertion, or states "Shortcuts:
+   none" when there were none. When a requirement is an invariant over a range
+   of inputs, such as a serialization round trip or a money calculation, write a
+   property test with the property-based testing library the repository already
+   uses; without one, use examples and add no dependency. For a refactor or
+   migration, prefer a differential test that runs the old and new
+   implementations on the same inputs.
 6. After implementation, run `reviewing-change`. Neither a small diff nor an
    unattended run is a reason to skip it. The one exception is a low-risk
    change: one production file, about 20 changed production lines at most, and
@@ -170,7 +189,11 @@ reason is enough.
 ## Before The Final Report
 
 Check that you invoked both `reviewing-change` and `verifying-change` in this
-session. If you did not invoke one, do it now and write the report afterwards.
+session, and that a review at Full depth also loaded `requesting-code-review`:
+the quality, spec, and standards reviewers do not replace that stage. If you did
+not invoke one, do it now and write the report afterwards. When fixing a
+finding of a review that runs this late changes any file, finish step 6 and run
+`verifying-change` again.
 Only the low-risk exception in step 6 replaces the review, and nothing replaces
 the verification: running the tests yourself is not `verifying-change`, even
 for a low-risk change. Reporting a gate as skipped does not replace it, and
@@ -183,4 +206,5 @@ unavailable, or the review loop has to stop with a blocking finding open, such
 as after the third round. Then report the change as unfinished and name each
 gate that did not run. A database, service, or package that the tests need is
 not such a tool: when it is missing, report those tests as not verified and
-still run both gates.
+still run both gates. Whatever the reason, the report names every gate that did
+not run.
