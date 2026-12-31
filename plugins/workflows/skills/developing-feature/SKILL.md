@@ -4,7 +4,7 @@ description: Use when implementing a new capability, changing product behavior, 
 license: MIT
 metadata:
   author: jovandyaz
-  version: "0.20.1"
+  version: "0.21.0"
 ---
 
 # Developing A Feature
@@ -112,7 +112,12 @@ in Before The Final Report.
    findings one at a time and rerun `reviewing-change` until no blocking
    findings remain, for at most three review rounds counted across the whole
    workflow. If a blocking finding remains after the third round, stop and
-   report it with the fixes attempted. Report non-blocking findings, parked
+   report it with the fixes attempted. Stop before the third round, without
+   fixing them, when most blocking findings of the second come from fixes made
+   in this workflow. Either stop report names the root cause the rounds share
+   and offers at least one option that cuts or redesigns the part behind it. A
+   fix that would add behavior the requirements do not name is a separate
+   change: propose it, do not make it here. Report non-blocking findings, parked
    findings, and open questions and leave them to the user.
 7. Run `verifying-change` only after no blocking findings remain. The low-risk
    exception does not cover it. A test left failing because it contradicts the

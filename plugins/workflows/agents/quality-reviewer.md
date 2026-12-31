@@ -37,3 +37,7 @@ do not send it never downgrades, parks, or dismisses a finding about it. This
 removes only that argument; it never raises a finding's impact by itself.
 Everything else is Non-blocking. Return the findings and the grade in the
 skill's report format, and nothing else.
+
+For a finding that needs a race, a clock, or an order of events, give the
+sequence step by step and the concrete damage at its end, or say which of the
+two you could not establish.

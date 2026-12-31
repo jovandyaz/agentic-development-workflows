@@ -93,7 +93,11 @@ lines in one file that touches nothing sensitive, such as money, authentication,
 or data: the agent may reread the diff instead and must list the skipped review
 as a shortcut. Publishing always needs the review. If a gate cannot run, or a
 blocking finding is still open after the third review round, they stop and
-report the change as unfinished.
+report the change as unfinished. They stop before the third round when most
+blocking findings of the second come from their own fixes. The stop report names
+the root cause and offers at least one way to cut or redesign the part behind
+it. A fix that would add behavior outside the requirements is proposed as a
+separate change.
 
 `verifying-change` reads the final stored state separately from the message that
 reports it, and does not count an unproven test, or a mock of the repository's

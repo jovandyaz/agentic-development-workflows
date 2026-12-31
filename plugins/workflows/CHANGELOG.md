@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.21.0] - 2026-12-31
+
+- The review loop stops before the third round when most blocking findings of
+  the second come from fixes made in the same workflow.
+- A stop report names the root cause the rounds share and offers at least one
+  option that cuts or redesigns the part behind it. Asking only for more rounds
+  is not enough. Choosing one of its options restarts the round count, so the
+  cut or redesign gets its own review.
+- A finding that needs a race, a clock, or an order of events blocks only with a
+  sequence production can reach and its concrete damage; otherwise it is parked
+  with a trigger. A security breach, money charged wrongly, or data loss still
+  blocks unless evidence refutes the sequence. The three reviewer agents give both,
+  or say which one they could not establish.
+- A fix that would add behavior the requirements do not name is proposed as a
+  separate change instead of joining the one under review.
+
 ## [0.20.1] - 2026-12-23
 
 - `shipping-change` also triggers when the user asks whether a pull request is

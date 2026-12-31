@@ -4,7 +4,7 @@ description: Use when implementation or review is complete, before claiming succ
 license: MIT
 metadata:
   author: jovandyaz
-  version: "0.20.1"
+  version: "0.21.0"
 ---
 
 # Verifying A Change
@@ -99,7 +99,12 @@ If any check fails:
    findings and rerun it until none remain, for at most three review rounds
    counted across the whole workflow, and report non-blocking findings, parked
    findings, and open questions to the user. If a blocking finding remains after
-   the third round, stop and report it with the fixes attempted.
+   the third round, stop and report it with the fixes attempted. Stop before the
+   third round, without fixing them, when most blocking findings of the second
+   come from fixes made in this workflow. Either stop report names the root
+   cause the rounds share and offers at least one option that cuts or redesigns
+   the part behind it. A fix that would add behavior the requirements do not
+   name is a separate change: propose it, do not make it here.
 6. Run verifying-change again from the full matrix; do not resume from the
    failed check or reuse stale evidence.
 
