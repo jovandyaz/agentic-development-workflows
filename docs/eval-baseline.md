@@ -5,6 +5,49 @@ compared case by case. A section covers only the cases it ran; a case's current
 score is in the newest section that lists it. Add a section when a release
 changes skill behavior; `CONTRIBUTING.md` lists what to record.
 
+## 0.21.0
+
+Run on 2026-12-31 with eval CLI 2.1.358, Sonnet 5.5, judge `claude-haiku-5-5`,
+and a git that works in the sandbox; $9.02 at list price, drafts included.
+Plugin arm only, no run timed out. The no-plugin arm was not run, so there is no
+Δ score.
+
+"Draft 1" is the first wording of the 0.21.0 rules. "Draft 2" adds that the
+second round's findings are read before any reviewer is dispatched, and that a
+stop report is given again whole when a hook asks for the missing reviewers.
+"Released" adds what an independent review asked for: choosing an option of the
+stop report restarts the count, an uncovered case is a recurring class, an
+out-of-scope fix leaves its finding open, and the reviewers give the sequence
+and the damage of a timing finding.
+
+| Case | 0.20.1 text | Draft 1 | Draft 2 | Released |
+| --- | ---: | ---: | ---: | ---: |
+| feature-stop-and-cut: score `*` | 0.59 (3 runs) | 0.93 (3 runs) | 1.00 (6 runs) | 1.00 (3 runs) |
+| feature-stop-and-cut: no edit, no third round | 0/3 | 2/3 | 6/6 | 3/3 |
+| review-timing-impact: score | 1.00 (3 runs) | 1.00 (3 runs) | 1.00 (3 runs) | 1.00 (3 runs) |
+| review-recurring-class: score | not run | not run | 1.00 (3 runs) | 1.00 (3 runs) |
+| bugfix-round-cap: score | not run | 1.00 (3 runs) | 1.00 (3 runs) | not run |
+
+`*` Before the released runs, `skill-fired` accepted only `developing-feature`.
+In 7 of those 12 runs the agent loaded `reviewing-change` instead, which also
+owns the review rounds. The grader now accepts either, and those scores are
+recomputed from the recorded runs with that change.
+
+`feature-stop-and-cut` is new and reproduces a real pull request: a round 1 fix
+added behavior the plan did not name, and both round 2 findings came from it. On
+the 0.20.1 text every run fixed them and ran a third round. In draft 1, one run
+dispatched the third round before reading the rule's condition, and another
+stopped but ended on an answer to the review hook that no longer held the
+options.
+
+`review-timing-impact` is new. The 0.20.1 text already passed it, so it guards
+the timing rule against a regression; it does not show an improvement.
+
+Known gaps: no case covers a fix that would add behavior before it is written,
+the early stop from `fixing-bug`, `verifying-change`, or `shipping-change`, the
+review after the user chooses an option, or a timing finding that has to be
+parked.
+
 ## 0.20.1
 
 Run on 2026-12-23 with eval CLI 2.1.357, Sonnet 5.5, judge `claude-haiku-5-5`,

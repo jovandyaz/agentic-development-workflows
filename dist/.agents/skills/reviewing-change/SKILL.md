@@ -4,7 +4,7 @@ description: Use when reviewing a pull request, branch, commit range, staged cha
 license: MIT
 metadata:
   author: jovandyaz
-  version: "0.20.1"
+  version: "0.21.0"
 ---
 
 # Reviewing A Change
@@ -69,8 +69,34 @@ The cross-vendor lens keeps its own rules at either depth.
 
 Workflows that fix findings and rerun this review stop after three rounds.
 Each run of this review is one round, starting at 1. The count spans the whole
-workflow, including nested `verifying-change` loops, and resets only when the
-user explicitly asks for more rounds after the stop report.
+workflow, including nested `verifying-change` loops, and resets only when,
+after the stop report, the user explicitly asks for more rounds or chooses one
+of its options.
+
+Stop before the third round when most Blocking findings of the second come from
+fixes made in this workflow: the fixes, not the change, are now the source of
+the defects. A case an earlier fix left uncovered is not one of these: it is a
+recurring class, below. When this run would be that third round, read the second
+round's findings before dispatching anyone; if the rule applies, dispatch no
+reviewer, leave the findings open, and write the stop report. If a hook then
+asks for the missing reviewers, answer that this rule applied and give the whole
+stop report again, so the last message still holds the decision.
+
+A stop report, early or after the third round, gives the user a decision, not a
+request to continue:
+
+- the root cause the rounds share, with how many findings of each round come
+  from it;
+- at least one option that cuts or redesigns the part behind them, such as
+  removing it from this change, moving it to its own, or replacing its design,
+  with what each one gives up. "One more round" may be listed only next to such
+  an option.
+
+A fix stays inside the requirements. When fixing a finding would add behavior
+they do not name, report it as a separate change to propose, even when the
+behavior is useful: it brings its own defects into this review. The finding
+keeps its classification: a Blocking one stays open, and the stop report covers
+it.
 
 When a round confirms a Blocking finding with the same cause as one an earlier
 round fixed, such as another input that bypasses the same check,
@@ -260,6 +286,12 @@ Classify every confirmed finding by impact, never by lens or severity label:
   webhook) accepts under its schema is reachable: that current clients do not
   send it never downgrades, parks, or dismisses a finding about it. This removes
   only that argument; it never raises a finding's impact by itself.
+- **Timing**: a finding that needs a race, a clock, or an order of events is
+  Blocking only when it gives both the sequence, step by step, that production
+  can reach, and the concrete damage at its end. Try to build both before you
+  decide. A finding that still lacks either is Parked with the trigger that would supply it. Two limits: a security breach,
+  money charged wrongly, or data loss stays Blocking unless evidence refutes the
+  sequence, and "unlikely" is not evidence.
 - **Non-blocking**: maintainability without such a cost, style, or speculative
   hardening.
 - **Parked**: a Non-blocking finding deferred until a concrete, checkable

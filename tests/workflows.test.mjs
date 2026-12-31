@@ -204,6 +204,34 @@ test("review-fix loops stop after three rounds and report", () => {
   }
 });
 
+test("review loops stop early on self-inflicted findings and offer a way out", () => {
+  const early = new RegExp(String.raw`Stop before the third round, without fixing them, when most blocking findings of the second come from fixes made in this workflow\. Either stop report names the root cause the rounds share and offers at least one option that cuts or redesigns the part behind it\. A fix that would add behavior the requirements do not name is a separate change: propose it, do not make it here\.`);
+  for (const name of ["developing-feature", "fixing-bug", "verifying-change", "shipping-change"]) assert.match(normalizedSkill(name), early, name);
+  const review = normalizedSkill("reviewing-change");
+  for (const rule of [
+    /Stop before the third round when most Blocking findings of the second come from fixes made in this workflow/,
+    /read the second round's findings before dispatching anyone; if the rule applies, dispatch no reviewer, leave the findings open, and write the stop report\./,
+    /If a hook then asks for the missing reviewers, answer that this rule applied and give the whole stop report again/,
+    /at least one option that cuts or redesigns the part behind them/,
+    /"One more round" may be listed only next to such an option\./,
+    /When fixing a finding would add behavior they do not name, report it as a separate change to propose/,
+    /a Blocking one stays open, and the stop report covers it\./,
+    /A case an earlier fix left uncovered is not one of these: it is a recurring class/,
+  ]) {
+    assert.match(review, rule);
+  }
+});
+
+test("a timing finding blocks only with a reachable sequence and its damage", () => {
+  const review = normalizedSkill("reviewing-change");
+  assert.match(review, /A finding that still lacks either is Parked with the trigger that would supply it\./);
+  for (const name of ["quality", "spec", "standards"]) {
+    assert.match(readFileSync(join(root, "plugins", "workflows", "agents", `${name}-reviewer.md`), "utf8").replace(/\s+/g, " "), /give the sequence step by step and the concrete damage at its end, or say which of the two you could not establish\./, name);
+  }
+  assert.match(review, /Blocking only when it gives both the sequence, step by step, that production can reach, and the concrete damage at its end\./);
+  assert.match(review, /a security breach, money charged wrongly, or data loss stays Blocking unless evidence refutes the sequence, and "unlikely" is not evidence\./);
+});
+
 test("a finding that recurs in consecutive rounds is fixed as a class", () => {
   const text = normalizedSkill("reviewing-change");
   for (const rule of [
@@ -238,7 +266,7 @@ test("hook-injected findings follow the review loop and never amend commits", ()
 test("review rounds are counted once across the whole workflow", () => {
   assert.match(
     normalizedSkill("reviewing-change"),
-    /Each run of this review is one round, starting at 1\. The count spans the whole workflow, including nested `verifying-change` loops, and resets only when the user explicitly asks for more rounds after the stop report\./,
+    /Each run of this review is one round, starting at 1\. The count spans the whole workflow, including nested `verifying-change` loops, and resets only when, after the stop report, the user explicitly asks for more rounds or chooses one of its options\./,
   );
 });
 
@@ -490,7 +518,7 @@ test("all published versions stay synchronized", () => {
       "utf8",
     ),
   ).version;
-  assert.equal(packageVersion, "0.20.1");
+  assert.equal(packageVersion, "0.21.0");
   assert.equal(marketplaceVersion, packageVersion);
   assert.equal(pluginVersion, packageVersion);
   for (const name of [
@@ -654,15 +682,15 @@ test("review callers repeat only for blocking findings", () => {
   assert.match(developing, /Run `verifying-change` only after no blocking findings remain/);
   assert.match(
     developing,
-    /fix confirmed blocking findings one at a time and rerun `reviewing-change` until no blocking findings remain, for at most three review rounds counted across the whole workflow\. If a blocking finding remains after the third round, stop and report it with the fixes attempted\. Report non-blocking findings, parked findings, and open questions and leave them to the user\. \d+\. Run `verifying-change` only after no blocking findings remain/,
+    /fix confirmed blocking findings one at a time and rerun `reviewing-change` until no blocking findings remain, for at most three review rounds counted across the whole workflow\. If a blocking finding remains after the third round, stop and report it with the fixes attempted\. Stop before the third round, without fixing them, when most blocking findings of the second come from fixes made in this workflow\. Either stop report names the root cause the rounds share and offers at least one option that cuts or redesigns the part behind it\. A fix that would add behavior the requirements do not name is a separate change: propose it, do not make it here\. Report non-blocking findings, parked findings, and open questions and leave them to the user\. \d+\. Run `verifying-change` only after no blocking findings remain/,
   );
   assert.match(
     normalizedSkill("fixing-bug"),
-    /fix each confirmed blocking finding, and repeat review until no blocking findings remain, for at most three review rounds counted across the whole workflow\. If a blocking finding remains after the third round, stop and report it with the fixes attempted\. Report non-blocking findings, parked findings, and open questions and leave them to the user\. \d+\. Run `verifying-change`/,
+    /fix each confirmed blocking finding, and repeat review until no blocking findings remain, for at most three review rounds counted across the whole workflow\. If a blocking finding remains after the third round, stop and report it with the fixes attempted\. Stop before the third round, without fixing them, when most blocking findings of the second come from fixes made in this workflow\. Either stop report names the root cause the rounds share and offers at least one option that cuts or redesigns the part behind it\. A fix that would add behavior the requirements do not name is a separate change: propose it, do not make it here\. Report non-blocking findings, parked findings, and open questions and leave them to the user\. \d+\. Run `verifying-change`/,
   );
   assert.match(
     normalizedSkill("verifying-change"),
-    /Run reviewing-change on the resulting diff, resolve confirmed blocking findings and rerun it until none remain, for at most three review rounds counted across the whole workflow, and report non-blocking findings, parked findings, and open questions to the user\. If a blocking finding remains after the third round, stop and report it with the fixes attempted\. \d+\. Run verifying-change again/,
+    /Run reviewing-change on the resulting diff, resolve confirmed blocking findings and rerun it until none remain, for at most three review rounds counted across the whole workflow, and report non-blocking findings, parked findings, and open questions to the user\. If a blocking finding remains after the third round, stop and report it with the fixes attempted\. Stop before the third round, without fixing them, when most blocking findings of the second come from fixes made in this workflow\. Either stop report names the root cause the rounds share and offers at least one option that cuts or redesigns the part behind it\. A fix that would add behavior the requirements do not name is a separate change: propose it, do not make it here\. \d+\. Run verifying-change again/,
   );
   const shipping = normalizedSkill("shipping-change");
   assert.match(
@@ -671,7 +699,7 @@ test("review callers repeat only for blocking findings", () => {
   );
   assert.match(
     shipping,
-    /Run `reviewing-change`, resolve confirmed blocking findings and rerun it until none remain, for at most three review rounds counted across the whole workflow\. If a blocking finding remains after the third round, stop and report it with the fixes attempted\. Report non-blocking findings, parked findings, and open questions to the user, and record parked findings with their triggers in the PR body; then run the complete `verifying-change` matrix/,
+    /Run `reviewing-change`, resolve confirmed blocking findings and rerun it until none remain, for at most three review rounds counted across the whole workflow\. If a blocking finding remains after the third round, stop and report it with the fixes attempted\. Stop before the third round, without fixing them, when most blocking findings of the second come from fixes made in this workflow\. Either stop report names the root cause the rounds share and offers at least one option that cuts or redesigns the part behind it\. A fix that would add behavior the requirements do not name is a separate change: propose it, do not make it here\. Report non-blocking findings, parked findings, and open questions to the user, and record parked findings with their triggers in the PR body; then run the complete `verifying-change` matrix/,
   );
   assert.doesNotMatch(shipping, /For any confirmed finding or CI failure/);
 });
